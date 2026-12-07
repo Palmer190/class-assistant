@@ -64,7 +64,6 @@
         </a>
         <p v-if="!rows.length" class="empty">当前筛选下暂无作业</p>
       </section>
-      <Toast />
     </section>
   </main>
 </template>
@@ -78,7 +77,6 @@ import { scoreOf } from '../../utils/scores.js'
 import SideBar from '../../components/SideBar.vue'
 import PageHead from '../../components/PageHead.vue'
 import StatusBadge from '../../components/StatusBadge.vue'
-import Toast from '../../components/Toast.vue'
 
 const store = useAppStore()
 const router = useRouter()

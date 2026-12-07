@@ -186,6 +186,8 @@ const states = [
   { key: 'late', label: '补交', tone: 'ochre', color: '#B07A22', countKey: 'late' },
   { key: 'missing', label: '未交', tone: 'red', color: '#C2452D', countKey: 'missing' }
 ]
+// 未提交/未计分同样占用名单人次，但不落入三种计分状态；用中性色补齐整个圆。
+const neutralState = { key: 'not_submitted', label: '未提交/未计分', tone: 'muted', color: '#C9C4B8' }
 
 const summary = computed(() => store.statsSummary(effectiveIds.value))
 const ledgers = computed(() => effectiveIds.value.map((id) => store.ledgerOf(id)))
@@ -198,12 +200,19 @@ const cards = computed(() => [
   { label: '得分合计', value: summary.value.scoreSum, note: '按作业分值配置计分', tone: 'default', state: 'all' }
 ])
 
-const legend = computed(() =>
-  states.map((s) => {
-    const value = summary.value[s.countKey]
-    return { ...s, value, pct: summary.value.total ? Math.round((value * 100) / summary.value.total) : 0 }
-  })
-)
+const legend = computed(() => {
+  const total = summary.value.total
+  const scored = states.reduce((n, s) => n + summary.value[s.countKey], 0)
+  const notSubmitted = Math.max(0, total - scored)
+  const pctOf = (value) => (total ? Math.round((value * 100) / total) : 0)
+  return [
+    ...states.map((s) => {
+      const value = summary.value[s.countKey]
+      return { ...s, value, pct: pctOf(value) }
+    }),
+    { ...neutralState, value: notSubmitted, pct: pctOf(notSubmitted) }
+  ]
+})
 
 // 纯 SVG 扇形路径：不引入任何图表库。
 function arcPath(start, end) {
@@ -216,13 +225,15 @@ function arcPath(start, end) {
 }
 
 const pieSegments = computed(() => {
-  const total = legend.value.reduce((n, s) => n + s.value, 0)
+  // 唯一分母 = 名单人次（含未提交/未计分），与图例百分比和圆心数字保持一致。
+  const denominator = summary.value.total
+  if (!denominator) return []
   let angle = -Math.PI / 2
   return legend.value
     .filter((s) => s.value > 0)
     .map((s) => {
-      const sweep = (s.value / total) * Math.PI * 2
-      const segment = { ...s, full: s.value === total, path: arcPath(angle, angle + sweep) }
+      const sweep = (s.value / denominator) * Math.PI * 2
+      const segment = { ...s, full: s.value === denominator, path: arcPath(angle, angle + sweep) }
       angle += sweep
       return segment
     })
@@ -260,6 +271,8 @@ function drill(state, hw) {
 function go(name) {
   router.push({ name })
 }
+
+defineExpose({ legend, pieSegments, summary })
 </script>
 
 <style scoped>
@@ -304,6 +317,7 @@ select { padding: 8px 10px; border: 1px solid var(--line); background: var(--sur
 .legend__swatch--green { background: var(--green); }
 .legend__swatch--ochre { background: var(--ochre); }
 .legend__swatch--red { background: var(--red); }
+.legend__swatch--muted { background: #C9C4B8; }
 .definition { margin-top: 18px; }
 .def { width: 100%; border-collapse: collapse; font-size: 12px; }
 .def th, .def td { padding: 10px 14px; border-bottom: 1px solid var(--line); text-align: left; }

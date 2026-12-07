@@ -92,7 +92,6 @@
           </div>
         </section>
       </template>
-      <Toast />
     </section>
   </main>
 </template>
@@ -108,7 +107,6 @@ import SideBar from '../../components/SideBar.vue'
 import PageHead from '../../components/PageHead.vue'
 import StatusBadge from '../../components/StatusBadge.vue'
 import UploadZone from '../../components/UploadZone.vue'
-import Toast from '../../components/Toast.vue'
 
 const store = useAppStore()
 const route = useRoute()

@@ -47,7 +47,6 @@
           </form>
         </section>
       </div>
-      <Toast />
     </section>
   </main>
 </template>
@@ -59,7 +58,6 @@ import { useAppStore } from '../../stores/index.js'
 import { maskPhone, validPhone } from '../../utils/ids.js'
 import SideBar from '../../components/SideBar.vue'
 import PageHead from '../../components/PageHead.vue'
-import Toast from '../../components/Toast.vue'
 
 const store = useAppStore()
 const router = useRouter()

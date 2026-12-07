@@ -1,9 +1,14 @@
 <template>
   <div class="app-shell">
     <router-view />
+    <Toast />
     <footer class="app-footer">全部数据虚构，不对应真实个人</footer>
   </div>
 </template>
+
+<script setup>
+import Toast from './components/Toast.vue'
+</script>
 
 <style scoped>
 .app-shell {

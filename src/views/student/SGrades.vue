@@ -63,7 +63,6 @@
           </li>
         </ul>
       </section>
-      <Toast />
     </section>
   </main>
 </template>
@@ -76,7 +75,6 @@ import { scoreOf, resolveRoster } from '../../utils/scores.js'
 import SideBar from '../../components/SideBar.vue'
 import PageHead from '../../components/PageHead.vue'
 import StatusBadge from '../../components/StatusBadge.vue'
-import Toast from '../../components/Toast.vue'
 
 const store = useAppStore()
 const router = useRouter()
