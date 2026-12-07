@@ -1,0 +1,2810 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="description" content="课堂作业小助手 V3.0 · PC 端可登录网站高保真可交互原型（管理员/教师/学生，示意数据）">
+<title>课堂作业小助手 · 可交互原型 V3.0</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,600;9..144,700&family=DM+Mono:wght@400;500&family=Noto+Sans+SC:wght@400;500;700&family=Noto+Serif+SC:wght@500;600;700&display=swap');
+
+/* ==========================================================================
+   课堂作业小助手 V1.0 — 设计系统
+   定调：教务档案 / 编辑式纸质。暖纸底 + 墨黑侧栏 + 单一朱红强调色。
+   记忆点：状态以「印章式」色块呈现，台账采用登记册横线与序号列。
+   ========================================================================== */
+
+:root {
+  /* 表面与文字 */
+  --paper: #F6F2E8;
+  --surface: #FFFCF5;
+  --surface-2: #F1ECDF;
+  --ink: #211F1A;
+  --ink-soft: #4A463D;
+  --muted: #7A756A;
+  --line: #DCD4C2;
+  --line-strong: #C9BFA8;
+  --sidebar: #211F1A;
+  --sidebar-text: #F0EBDF;
+  --sidebar-muted: #9B9485;
+
+  /* 语义色：单一强调色 + 状态色 */
+  --accent: #C2452D;
+  --accent-dark: #9E3321;
+  --green: #2C6A4B;
+  --green-bg: #E6F0E7;
+  --ochre: #B07A22;
+  --ochre-bg: #F6EEDC;
+  --red: #C2452D;
+  --red-bg: #F8E7E1;
+  --blue: #3A5A78;
+  --blue-bg: #E7EDF3;
+
+  /* 字体 */
+  --f-display: 'Fraunces', 'Noto Serif SC', 'Songti SC', 'SimSun', serif;
+  --f-serif: 'Noto Serif SC', 'Songti SC', 'SimSun', serif;
+  --f-body: 'Noto Sans SC', 'PingFang SC', 'Microsoft YaHei', 'Heiti SC', sans-serif;
+  --f-mono: 'DM Mono', 'JetBrains Mono', 'Consolas', monospace;
+
+  /* 字阶（1.25 比例） */
+  --t-xs: 11px; --t-sm: 12px; --t-base: 14px; --t-md: 16px;
+  --t-lg: 20px; --t-xl: 26px; --t-2xl: 34px; --t-3xl: 48px; --t-4xl: 68px;
+
+  /* 间距梯度 */
+  --s1: 4px; --s2: 8px; --s3: 16px; --s4: 24px; --s5: 40px; --s6: 64px; --s7: 96px;
+
+  /* 圆角：克制，登记册质感 */
+  --r-sm: 2px; --r-md: 4px; --r-lg: 8px; --r-pill: 999px;
+
+  /* 阴影：暖调环境色，三级 */
+  --sh1: 0 1px 2px rgba(33,31,26,.07), 0 2px 8px rgba(33,31,26,.05);
+  --sh2: 0 8px 24px rgba(33,31,26,.11);
+  --sh3: 0 24px 64px rgba(33,31,26,.18);
+
+  /* 动效 */
+  --ease: cubic-bezier(.16, 1, .3, 1);
+  --dur-fast: 160ms; --dur-base: 320ms; --dur-slow: 640ms;
+}
+
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; }
+body {
+  margin: 0; background: var(--paper); color: var(--ink);
+  font-family: var(--f-body); font-size: var(--t-base); line-height: 1.7;
+  letter-spacing: .02em; -webkit-font-smoothing: antialiased;
+  min-height: 100vh;
+}
+button, input, select, textarea { font: inherit; color: inherit; }
+button { cursor: pointer; }
+a { color: inherit; }
+::selection { background: var(--accent); color: #fff; }
+
+/* 氛围层：纸张颗粒 + 斜向细网格，固定不拦截点击 */
+body::before {
+  content: ""; position: fixed; inset: 0; pointer-events: none; z-index: 9998; opacity: .045;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  mix-blend-mode: multiply;
+}
+body::after {
+  content: ""; position: fixed; inset: 0; pointer-events: none; z-index: 0; opacity: .35;
+  background-image: repeating-linear-gradient(115deg, transparent 0 38px, rgba(33,31,26,.022) 38px 39px);
+}
+
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: var(--r-sm); }
+.mono { font-family: var(--f-mono); font-variant-numeric: tabular-nums; letter-spacing: 0; }
+.serif { font-family: var(--f-display); }
+.muted { color: var(--muted); }
+.nowrap { white-space: nowrap; }
+.right { text-align: right; }
+.center { text-align: center; }
+
+/* ---------- 入场序列：错峰 80ms，3~6 组 ----------
+   重要：内容默认可见，动画仅作为增强（backwards 只在 delay 期间应用起始帧）。
+   即便脚本未执行、无头渲染或 reduced-motion，页面内容也不会消失。 */
+@keyframes reveal-in {
+  from { transform: translateY(14px); }
+  to   { transform: none; }
+}
+/* 不设 opacity 起始态、不使用 fill-mode：任何渲染时机下内容都是可见的，动画只做位移增强 */
+.reveal { animation: reveal-in var(--dur-base) var(--ease); }
+.reveal:nth-child(2) { animation-delay: 80ms; }
+.reveal:nth-child(3) { animation-delay: 160ms; }
+.reveal:nth-child(4) { animation-delay: 240ms; }
+.reveal:nth-child(5) { animation-delay: 320ms; }
+.reveal:nth-child(6) { animation-delay: 400ms; }
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; }
+  .reveal { animation: none; opacity: 1; transform: none; }
+  html { scroll-behavior: auto; }
+}
+
+/* ==========================================================================
+   登录页：非对称双栏，左墨底右纸底
+   ========================================================================== */
+.login-wrap { display: grid; grid-template-columns: 1.06fr .94fr; min-height: 100vh; position: relative; z-index: 1; }
+.login-hero {
+  background: var(--sidebar); color: var(--sidebar-text); padding: var(--s6) var(--s6) var(--s5) var(--s6);
+  display: flex; flex-direction: column; position: relative; overflow: hidden;
+}
+.login-hero::before {
+  content: ""; position: absolute; width: 620px; height: 620px; right: -220px; top: -180px;
+  background: radial-gradient(circle, rgba(194,69,45,.30), transparent 62%); filter: blur(2px);
+}
+.login-hero::after {
+  content: ""; position: absolute; inset: 0; pointer-events: none; opacity: .10;
+  background-image: repeating-linear-gradient(0deg, transparent 0 47px, rgba(240,235,223,.45) 47px 48px);
+}
+.login-hero > * { position: relative; z-index: 1; }
+.lh-brand { display: flex; align-items: center; gap: 12px; font-family: var(--f-display); font-size: 19px; letter-spacing: .04em; }
+.lh-mark {
+  width: 34px; height: 34px; border: 1.5px solid var(--accent); color: var(--accent);
+  display: grid; place-items: center; font-family: var(--f-serif); font-size: 17px; font-weight: 700;
+  transform: rotate(-3deg);
+}
+.lh-main { margin-top: auto; margin-bottom: auto; padding: var(--s5) 0; }
+.lh-kicker {
+  font-family: var(--f-mono); font-size: var(--t-sm); color: var(--accent);
+  letter-spacing: .18em; text-transform: uppercase; margin-bottom: var(--s4);
+}
+.lh-title {
+  font-family: var(--f-display); font-weight: 600; font-size: clamp(46px, 5.2vw, 82px);
+  line-height: 1.02; letter-spacing: -.035em; margin: 0 0 var(--s4);
+}
+.lh-title em { font-style: italic; color: var(--accent); }
+.lh-desc { max-width: 430px; color: var(--sidebar-muted); font-size: var(--t-md); line-height: 1.9; }
+.lh-rule { width: 72px; height: 3px; background: var(--accent); margin: var(--s5) 0 var(--s4); }
+.lh-facts { display: flex; gap: var(--s5); flex-wrap: wrap; }
+.lh-fact b { display: block; font-family: var(--f-mono); font-size: var(--t-xl); color: var(--sidebar-text); font-weight: 500; }
+.lh-fact span { font-size: var(--t-sm); color: var(--sidebar-muted); }
+.lh-foot { font-family: var(--f-mono); font-size: var(--t-xs); color: var(--sidebar-muted); letter-spacing: .1em; }
+
+.login-panel { padding: var(--s6) clamp(32px, 5vw, 88px); display: flex; flex-direction: column; justify-content: center; }
+.lp-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: var(--s5); }
+.lp-stamp {
+  font-family: var(--f-serif); font-size: var(--t-sm); color: var(--accent);
+  border: 1px solid var(--accent); padding: 4px 10px; transform: rotate(-2deg); letter-spacing: .1em;
+}
+.lp-head { font-family: var(--f-display); font-size: var(--t-2xl); margin: 0 0 var(--s2); letter-spacing: -.02em; }
+.lp-sub { color: var(--muted); margin: 0 0 var(--s5); }
+.role-tabs { display: grid; grid-template-columns: 1fr 1fr; gap: var(--s3); margin-bottom: var(--s5); }
+.role-card {
+  text-align: left; background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-md);
+  padding: var(--s3) var(--s4); min-height: 92px; position: relative; transition: all var(--dur-fast) var(--ease);
+}
+.role-card:hover { transform: translateY(-2px); box-shadow: var(--sh2); }
+.role-card.on { border-color: var(--ink); box-shadow: inset 0 0 0 1px var(--ink), var(--sh1); }
+.role-card.on::after {
+  content: ""; position: absolute; right: 12px; top: 12px; width: 9px; height: 9px; background: var(--accent);
+}
+.role-card .rc-t { font-family: var(--f-serif); font-size: var(--t-md); font-weight: 600; }
+.role-card .rc-d { font-size: var(--t-sm); color: var(--muted); margin-top: 2px; }
+.field { margin-bottom: var(--s4); }
+.field > label { display: block; font-size: var(--t-sm); color: var(--ink-soft); font-weight: 500; margin-bottom: var(--s2); }
+.field .hint { font-size: var(--t-xs); color: var(--muted); margin-top: 5px; }
+.input, .select, .textarea {
+  width: 100%; background: var(--surface); border: 1px solid var(--line-strong); border-radius: var(--r-md);
+  padding: 10px 12px; min-height: 44px; transition: border-color var(--dur-fast), box-shadow var(--dur-fast);
+}
+.input:focus, .select:focus, .textarea:focus {
+  outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px rgba(194,69,45,.12);
+}
+.textarea { min-height: 82px; resize: vertical; }
+.input[disabled] { background: var(--surface-2); color: var(--muted); }
+.btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+  min-height: 44px; padding: 0 18px; border-radius: var(--r-md); border: 1px solid var(--line-strong);
+  background: var(--surface); color: var(--ink); font-size: var(--t-base); font-weight: 500;
+  transition: all var(--dur-fast) var(--ease); text-decoration: none; white-space: nowrap;
+}
+.btn:hover { border-color: var(--ink); transform: translateY(-1px); box-shadow: var(--sh1); }
+.btn:active { transform: translateY(1px) scale(.99); }
+.btn-primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+.btn-primary:hover { background: var(--accent-dark); border-color: var(--accent-dark); }
+.btn-dark { background: var(--sidebar); border-color: var(--sidebar); color: var(--sidebar-text); }
+.btn-dark:hover { background: #3A362E; }
+.btn-ghost { background: transparent; border-color: transparent; }
+.btn-ghost:hover { background: var(--surface-2); border-color: var(--line); }
+.btn-sm { min-height: 34px; padding: 0 12px; font-size: var(--t-sm); }
+.btn-block { width: 100%; }
+.btn[disabled], .btn.disabled { opacity: .45; pointer-events: none; }
+.btn-danger { color: var(--accent); border-color: var(--accent); }
+.btn-danger:hover { background: var(--red-bg); }
+.login-submit { margin-top: var(--s2); }
+.lp-links { margin-top: var(--s4); display: flex; justify-content: space-between; font-size: var(--t-sm); }
+.link { color: var(--accent); background: none; border: 0; padding: 0; text-decoration: underline; text-underline-offset: 3px; }
+.lp-note { margin-top: var(--s5); padding-top: var(--s3); border-top: 1px dashed var(--line-strong); font-size: var(--t-xs); color: var(--muted); }
+
+/* ==========================================================================
+   应用外壳
+   ========================================================================== */
+.app-shell { display: grid; grid-template-columns: 248px minmax(0, 1fr); min-height: 100vh; position: relative; z-index: 1; }
+.sidebar {
+  background: var(--sidebar); color: var(--sidebar-text); position: sticky; top: 0; height: 100vh;
+  display: flex; flex-direction: column; padding: var(--s4) 0 var(--s3);
+}
+.sb-brand { display: flex; align-items: center; gap: 11px; padding: 0 var(--s4) var(--s4); border-bottom: 1px solid rgba(240,235,223,.13); }
+.sb-mark { width: 32px; height: 32px; border: 1.5px solid var(--accent); color: var(--accent); display: grid; place-items: center; font-family: var(--f-serif); font-weight: 700; transform: rotate(-3deg); }
+.sb-name { font-family: var(--f-serif); font-size: 16px; font-weight: 600; letter-spacing: .04em; }
+.sb-ver { font-family: var(--f-mono); font-size: 10px; color: var(--sidebar-muted); }
+.sb-group { padding: var(--s4) var(--s3) var(--s2); font-family: var(--f-mono); font-size: 10px; letter-spacing: .16em; color: var(--sidebar-muted); text-transform: uppercase; }
+.sb-nav { display: flex; flex-direction: column; gap: 2px; padding: 0 var(--s2); }
+.sb-item {
+  display: flex; align-items: center; gap: 11px; padding: 10px 12px; min-height: 44px;
+  border: 0; background: transparent; color: var(--sidebar-muted); text-align: left;
+  border-left: 3px solid transparent; font-size: var(--t-base); transition: all var(--dur-fast) var(--ease);
+}
+.sb-item:hover { color: var(--sidebar-text); background: rgba(240,235,223,.07); }
+.sb-item.on { color: var(--sidebar-text); background: rgba(240,235,223,.10); border-left-color: var(--accent); font-weight: 500; }
+.sb-item .ico { width: 18px; height: 18px; flex: none; opacity: .9; }
+.sb-item .badge { margin-left: auto; font-family: var(--f-mono); font-size: 11px; background: var(--accent); color: #fff; padding: 1px 6px; border-radius: 2px; }
+.sb-foot { margin-top: auto; padding: var(--s3) var(--s4) 0; border-top: 1px solid rgba(240,235,223,.13); }
+.sb-user { display: flex; align-items: center; gap: 10px; }
+.sb-avatar { width: 34px; height: 34px; background: var(--accent); color: #fff; display: grid; place-items: center; font-family: var(--f-serif); font-weight: 700; border-radius: 2px; }
+.sb-user b { font-size: var(--t-base); font-weight: 500; }
+.sb-user span { display: block; font-size: 11px; color: var(--sidebar-muted); }
+
+.main { min-width: 0; }
+.topbar {
+  height: 64px; border-bottom: 1px solid var(--line); background: rgba(255,252,245,.82);
+  backdrop-filter: blur(8px); display: flex; align-items: center; gap: var(--s3);
+  padding: 0 var(--s5); position: sticky; top: 0; z-index: 20;
+}
+.crumb { font-size: var(--t-sm); color: var(--muted); display: flex; align-items: center; gap: 8px; }
+.crumb b { color: var(--ink); font-weight: 500; }
+.crumb .sep { color: var(--line-strong); }
+.top-spacer { flex: 1; }
+.clock-switch {
+  display: flex; align-items: center; gap: 6px; background: var(--surface-2); border: 1px solid var(--line);
+  padding: 4px; border-radius: var(--r-md);
+}
+.clock-switch button { border: 0; background: transparent; padding: 5px 10px; font-size: var(--t-xs); border-radius: 2px; min-height: 32px; }
+.clock-switch button.on { background: var(--ink); color: var(--sidebar-text); }
+.top-chip { font-size: var(--t-sm); color: var(--ink-soft); border-left: 1px solid var(--line); padding-left: var(--s3); }
+.content { padding: var(--s5) var(--s5) var(--s7); max-width: 1320px; }
+.page-head { display: flex; align-items: flex-end; justify-content: space-between; gap: var(--s4); margin-bottom: var(--s5); flex-wrap: wrap; }
+.page-kicker { font-family: var(--f-mono); font-size: var(--t-xs); letter-spacing: .16em; color: var(--accent); text-transform: uppercase; }
+.page-title { font-family: var(--f-display); font-size: var(--t-2xl); letter-spacing: -.025em; margin: 4px 0 2px; line-height: 1.2; }
+.page-desc { color: var(--muted); font-size: var(--t-sm); margin: 0; }
+.page-actions { display: flex; gap: var(--s2); flex-wrap: wrap; }
+
+/* ---------- 卡片 / 区块 ---------- */
+.card { background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-md); box-shadow: var(--sh1); }
+.card-pad { padding: var(--s4); }
+.card-head { display: flex; align-items: center; justify-content: space-between; gap: var(--s3); padding: var(--s3) var(--s4); border-bottom: 1px solid var(--line); }
+.card-head h3 { font-family: var(--f-serif); font-size: var(--t-md); margin: 0; font-weight: 600; }
+.card-head .sub { font-size: var(--t-xs); color: var(--muted); }
+.grid { display: grid; gap: var(--s3); }
+.g2 { grid-template-columns: repeat(2, minmax(0,1fr)); }
+.g3 { grid-template-columns: repeat(3, minmax(0,1fr)); }
+.g4 { grid-template-columns: repeat(4, minmax(0,1fr)); }
+.g-7-5 { grid-template-columns: 1.35fr 1fr; }
+.g-5-7 { grid-template-columns: 1fr 1.6fr; }
+.section-label { font-family: var(--f-mono); font-size: var(--t-xs); letter-spacing: .14em; text-transform: uppercase; color: var(--muted); margin: 0 0 var(--s3); }
+
+/* KPI：数字压住区块分界，印章式角标 */
+.kpi { background: var(--surface); border: 1px solid var(--line); padding: var(--s4); position: relative; overflow: hidden; min-height: 132px; box-shadow: var(--sh1); }
+.kpi::before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 4px; background: var(--kpi-color, var(--ink)); }
+.kpi .k-t { font-size: var(--t-sm); color: var(--muted); }
+.kpi .k-v { font-family: var(--f-mono); font-size: var(--t-3xl); line-height: 1.1; margin: 8px 0 2px; font-weight: 500; letter-spacing: -.03em; }
+.kpi .k-d { font-size: var(--t-xs); color: var(--muted); }
+.kpi .k-wm { position: absolute; right: -6px; bottom: -22px; font-family: var(--f-display); font-size: 76px; opacity: .055; pointer-events: none; }
+.kpi.clickable { cursor: pointer; transition: transform var(--dur-fast) var(--ease), box-shadow var(--dur-fast); }
+.kpi.clickable:hover { transform: translateY(-3px); box-shadow: var(--sh2); }
+
+/* 状态印章：方形、轻微旋转、朱红/墨绿/赭黄 */
+.stamp {
+  display: inline-flex; align-items: center; justify-content: center; gap: 5px;
+  font-family: var(--f-serif); font-size: var(--t-sm); font-weight: 600; letter-spacing: .06em;
+  padding: 3px 9px; border: 1.5px solid currentColor; border-radius: 2px;
+  transform: rotate(-2deg); white-space: nowrap;
+}
+.stamp.s-on_time, .stamp.s-normal, .stamp.s-open, .stamp.s-green { color: var(--green); background: var(--green-bg); }
+.stamp.s-late, .stamp.s-ochre, .stamp.s-closed_manual { color: var(--ochre); background: var(--ochre-bg); }
+.stamp.s-missing, .stamp.s-not_submitted, .stamp.s-red, .stamp.s-closed_auto { color: var(--red); background: var(--red-bg); }
+.stamp.s-not_started, .stamp.s-blue { color: var(--blue); background: var(--blue-bg); }
+.stamp.s-neutral { color: var(--muted); background: var(--surface-2); }
+.stamp.mini { font-size: 10px; padding: 1px 6px; }
+.score { font-family: var(--f-mono); font-weight: 500; font-variant-numeric: tabular-nums; }
+.score.plus { color: var(--green); }
+.score.minus { color: var(--red); }
+.score.latescore { color: var(--ochre); }
+
+/* ---------- 表格：登记册风格 ---------- */
+.table-wrap { overflow-x: auto; }
+table.reg { width: 100%; border-collapse: collapse; font-size: var(--t-base); }
+table.reg thead th {
+  text-align: left; font-size: var(--t-xs); font-weight: 500; color: var(--muted);
+  letter-spacing: .1em; text-transform: uppercase; padding: 11px 14px;
+  background: var(--surface-2); border-bottom: 1px solid var(--line-strong); white-space: nowrap;
+}
+table.reg tbody td { padding: 12px 14px; border-bottom: 1px solid var(--line); vertical-align: middle; }
+table.reg tbody tr:last-child td { border-bottom: 0; }
+table.reg tbody tr:hover { background: rgba(194,69,45,.035); }
+table.reg tbody tr.is-focus { background: rgba(176,122,34,.08); }
+table.reg .idx { font-family: var(--f-mono); color: var(--muted); width: 46px; }
+table.reg .num { font-family: var(--f-mono); font-variant-numeric: tabular-nums; }
+table.reg tfoot td { padding: 12px 14px; border-top: 2px solid var(--ink); font-weight: 600; background: var(--surface-2); }
+table.reg .rowlink { cursor: pointer; }
+
+/* ---------- Tabs / 筛选 ---------- */
+.tabs { display: flex; gap: 0; border-bottom: 1px solid var(--line-strong); margin-bottom: var(--s4); }
+.tabs button {
+  border: 0; background: transparent; padding: 10px 18px; min-height: 44px; font-size: var(--t-base);
+  color: var(--muted); border-bottom: 2px solid transparent; margin-bottom: -1px; transition: all var(--dur-fast);
+}
+.tabs button:hover { color: var(--ink); }
+.tabs button.on { color: var(--ink); border-bottom-color: var(--accent); font-weight: 600; }
+.tabs button .cnt { font-family: var(--f-mono); font-size: 11px; margin-left: 6px; color: var(--muted); }
+.filter-bar { display: flex; gap: var(--s2); align-items: center; flex-wrap: wrap; margin-bottom: var(--s4); }
+.filter-bar .select { width: auto; min-width: 170px; }
+.filter-bar .input { width: 220px; }
+.filter-bar .spacer { flex: 1; }
+.chip {
+  display: inline-flex; align-items: center; gap: 6px; padding: 5px 10px; font-size: var(--t-sm);
+  background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-pill);
+}
+.chip b { font-family: var(--f-mono); }
+
+/* ---------- 表单栅格 ---------- */
+.form-grid { display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap: var(--s3) var(--s4); }
+.form-grid .full { grid-column: 1 / -1; }
+.form-note { background: var(--surface-2); border-left: 3px solid var(--ochre); padding: var(--s3) var(--s4); font-size: var(--t-sm); color: var(--ink-soft); margin-bottom: var(--s4); }
+.form-note b { color: var(--ink); }
+.switch-row { display: flex; align-items: center; justify-content: space-between; gap: var(--s3); padding: var(--s3) 0; border-bottom: 1px dashed var(--line); }
+.switch-row:last-child { border-bottom: 0; }
+.switch { width: 44px; height: 24px; border-radius: 12px; background: var(--line-strong); border: 0; position: relative; transition: background var(--dur-fast); flex: none; }
+.switch::after { content: ""; position: absolute; width: 18px; height: 18px; border-radius: 50%; background: #fff; top: 3px; left: 3px; transition: transform var(--dur-fast) var(--ease); }
+.switch.on { background: var(--accent); }
+.switch.on::after { transform: translateX(20px); }
+
+/* ---------- 作业列表 / 卡片 ---------- */
+.work-row {
+  display: grid; grid-template-columns: 44px 1fr auto; gap: var(--s3); align-items: center;
+  padding: var(--s3) var(--s4); border-bottom: 1px solid var(--line); background: var(--surface);
+  transition: background var(--dur-fast); cursor: pointer;
+}
+.work-row:last-child { border-bottom: 0; }
+.work-row:hover { background: rgba(194,69,45,.035); }
+.work-row .w-seq { font-family: var(--f-display); font-size: 24px; color: var(--line-strong); text-align: center; }
+.work-row .w-name { font-family: var(--f-serif); font-size: var(--t-md); font-weight: 600; }
+.work-row .w-meta { font-size: var(--t-xs); color: var(--muted); font-family: var(--f-mono); margin-top: 3px; }
+.work-row .w-actions { display: flex; gap: var(--s2); align-items: center; }
+.work-row.is-focus { box-shadow: inset 3px 0 0 var(--ochre); }
+
+.hw-card {
+  background: var(--surface); border: 1px solid var(--line); padding: var(--s4); position: relative;
+  transition: transform var(--dur-fast) var(--ease), box-shadow var(--dur-fast); cursor: pointer;
+}
+.hw-card:hover { transform: translateY(-3px); box-shadow: var(--sh2); }
+.hw-card .hc-top { display: flex; justify-content: space-between; align-items: flex-start; gap: var(--s2); }
+.hw-card .hc-id { font-family: var(--f-mono); font-size: var(--t-xs); color: var(--muted); }
+.hw-card h4 { font-family: var(--f-serif); font-size: var(--t-md); margin: 6px 0 var(--s3); font-weight: 600; }
+.hw-card .hc-meta { font-size: var(--t-xs); color: var(--muted); line-height: 1.9; }
+.hw-card .hc-foot { display: flex; justify-content: space-between; align-items: center; margin-top: var(--s3); padding-top: var(--s3); border-top: 1px dashed var(--line); }
+.hw-card .hc-score { font-family: var(--f-mono); font-size: var(--t-lg); }
+
+/* ---------- 图表 ---------- */
+.chart-box { padding: var(--s4); }
+.bar-chart { display: flex; align-items: flex-end; gap: var(--s5); height: 236px; padding: var(--s3) var(--s3) 0; border-bottom: 1px solid var(--line-strong); position: relative; }
+.bar-chart::before { content: ""; position: absolute; inset: 0; pointer-events: none; background: repeating-linear-gradient(0deg, transparent 0 46px, rgba(33,31,26,.05) 46px 47px); }
+.bar-item { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; height: 100%; position: relative; cursor: pointer; }
+@keyframes bar-grow { from { transform: scaleY(.06); } to { transform: scaleY(1); } }
+.bar-item .bar {
+  width: 62%; max-width: 92px; background: var(--bar-color); border-radius: 2px 2px 0 0;
+  height: var(--bar-h); transform-origin: bottom; position: relative;
+  animation: bar-grow var(--dur-slow) var(--ease);
+}
+.bar-item .bar::after { content: attr(data-v); position: absolute; top: -28px; left: 50%; transform: translateX(-50%); font-family: var(--f-mono); font-size: var(--t-md); color: var(--ink); }
+.bar-item .bl { margin-top: 10px; font-size: var(--t-sm); color: var(--ink-soft); }
+.bar-item:hover .bar { filter: brightness(1.12); }
+.bar-item:hover .bl { color: var(--accent); }
+.pie-wrap { display: flex; align-items: center; gap: var(--s5); flex-wrap: wrap; }
+.pie { width: 210px; height: 210px; flex: none; border-radius: 50%; position: relative; }
+.pie-legend { flex: 1; min-width: 190px; }
+.pie-legend .pl {
+  display: flex; align-items: center; justify-content: space-between; gap: var(--s2);
+  padding: 10px 0; border-bottom: 1px dashed var(--line); cursor: pointer; transition: padding var(--dur-fast);
+}
+.pie-legend .pl:hover { padding-left: 6px; color: var(--accent); }
+.pie-legend .pl .dot { width: 11px; height: 11px; display: inline-block; margin-right: 8px; }
+.pie-legend .pl b { font-family: var(--f-mono); font-weight: 500; }
+.legend-hint { font-size: var(--t-xs); color: var(--muted); margin-top: var(--s3); }
+
+/* ---------- 上传区 ---------- */
+.upload-zone {
+  border: 2px dashed var(--line-strong); background: var(--surface-2); padding: var(--s5); text-align: center;
+  transition: all var(--dur-fast) var(--ease); cursor: pointer;
+}
+.upload-zone:hover, .upload-zone.drag { border-color: var(--accent); background: var(--red-bg); }
+.upload-zone .uz-ico { font-family: var(--f-display); font-size: 34px; color: var(--accent); }
+.upload-zone .uz-t { font-family: var(--f-serif); font-size: var(--t-md); margin: var(--s2) 0 4px; }
+.upload-zone .uz-d { font-size: var(--t-xs); color: var(--muted); }
+.file-list { margin-top: var(--s3); display: flex; flex-direction: column; gap: var(--s2); }
+.file-item { display: flex; align-items: center; gap: var(--s3); background: var(--surface); border: 1px solid var(--line); padding: 10px var(--s3); }
+.file-item .fi-ext { font-family: var(--f-mono); font-size: 10px; border: 1px solid var(--ink); padding: 3px 5px; }
+.file-item .fi-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.file-item .fi-size { font-family: var(--f-mono); font-size: var(--t-xs); color: var(--muted); }
+
+/* ---------- 提示 / 弹层 ---------- */
+.notice { padding: var(--s3) var(--s4); border-left: 3px solid var(--accent); background: var(--red-bg); font-size: var(--t-sm); color: var(--ink-soft); margin-bottom: var(--s4); }
+.notice.ok { border-left-color: var(--green); background: var(--green-bg); }
+.notice.info { border-left-color: var(--blue); background: var(--blue-bg); }
+.notice.warn { border-left-color: var(--ochre); background: var(--ochre-bg); }
+.empty { text-align: center; padding: var(--s6) var(--s4); color: var(--muted); }
+.empty .e-mark { font-family: var(--f-display); font-size: 42px; opacity: .3; }
+.empty p { margin: var(--s2) 0 var(--s4); }
+.toast-stack { position: fixed; right: 24px; bottom: 24px; z-index: 10000; display: flex; flex-direction: column; gap: 10px; }
+.toast {
+  background: var(--sidebar); color: var(--sidebar-text); padding: 12px 18px; min-width: 240px; max-width: 380px;
+  box-shadow: var(--sh3); border-left: 3px solid var(--accent); font-size: var(--t-sm);
+  animation: toast-in var(--dur-base) var(--ease);
+}
+.toast.ok { border-left-color: #6DBE8C; }
+@keyframes toast-in { from { opacity: 0; transform: translateX(24px); } to { opacity: 1; transform: none; } }
+.modal-mask { position: fixed; inset: 0; background: rgba(33,31,26,.48); z-index: 9999; display: grid; place-items: center; padding: var(--s4); }
+.modal { background: var(--surface); border: 1px solid var(--line-strong); box-shadow: var(--sh3); width: min(560px, 100%); max-height: 84vh; overflow: auto; }
+.modal-head { display: flex; align-items: center; justify-content: space-between; padding: var(--s3) var(--s4); border-bottom: 1px solid var(--line); }
+.modal-head h3 { font-family: var(--f-serif); margin: 0; font-size: var(--t-md); }
+.modal-body { padding: var(--s4); }
+.modal-foot { padding: var(--s3) var(--s4); border-top: 1px solid var(--line); display: flex; justify-content: flex-end; gap: var(--s2); }
+
+/* ---------- 导览页 ---------- */
+.guide-hero { background: var(--sidebar); color: var(--sidebar-text); padding: var(--s6) var(--s5); margin: calc(-1 * var(--s5)) calc(-1 * var(--s5)) var(--s5); }
+.guide-hero h1 { font-family: var(--f-display); font-size: var(--t-3xl); margin: 8px 0; letter-spacing: -.03em; }
+.guide-hero p { color: var(--sidebar-muted); max-width: 720px; }
+.step-row { display: grid; grid-template-columns: 54px 1fr; gap: var(--s3); padding: var(--s3) 0; border-bottom: 1px dashed var(--line); }
+.step-row .sn { font-family: var(--f-display); font-size: var(--t-xl); color: var(--accent); }
+.step-row h4 { margin: 0 0 3px; font-family: var(--f-serif); font-size: var(--t-md); }
+.step-row p { margin: 0; font-size: var(--t-sm); color: var(--muted); }
+.token-swatch { display: flex; align-items: center; gap: 10px; padding: 8px 0; font-size: var(--t-sm); }
+.token-swatch .sw { width: 28px; height: 28px; border: 1px solid var(--line); }
+.token-swatch code { font-family: var(--f-mono); font-size: 11px; color: var(--muted); }
+
+/* ---------- 响应式 ---------- */
+@media (max-width: 1180px) {
+  .app-shell { grid-template-columns: 210px minmax(0,1fr); }
+  .content { padding: var(--s4) var(--s4) var(--s6); }
+  .g4 { grid-template-columns: repeat(2, minmax(0,1fr)); }
+  .g-7-5, .g-5-7 { grid-template-columns: 1fr; }
+}
+@media (max-width: 900px) {
+  .login-wrap { grid-template-columns: minmax(200px, 42%) minmax(340px, 58%); }
+  .login-hero { min-height: 100vh; padding: 28px 18px; }
+  .login-panel { padding: 30px 20px 36px; }
+  .lh-title { font-size: clamp(28px, 5.2vw, 56px); }
+  .lh-desc { font-size: 12px; line-height: 1.6; }
+  .lh-facts { gap: 14px; }
+  .lh-fact b { font-size: 16px; }
+  .lh-fact span { font-size: 10px; }
+  .lp-head { font-size: 28px; }
+  .lp-sub { font-size: 12px; margin-bottom: 18px; }
+  .role-tabs { gap: 6px; margin-bottom: 20px; }
+  .role-card { min-height: 72px; padding: 10px 8px; }
+  .role-card .rc-t { font-size: 13px; }
+  .role-card .rc-d { font-size: 9px; }
+  .field { margin-bottom: 14px; }
+  .input { min-height: 40px; font-size: 12px; }
+  .app-shell { grid-template-columns: 1fr; }
+  .sidebar { position: relative; height: auto; flex-direction: row; flex-wrap: wrap; align-items: center; padding: var(--s2); }
+  .sb-brand { border: 0; padding: 0 var(--s2); }
+  .sb-group, .sb-foot { display: none; }
+  .sb-nav { flex-direction: row; flex-wrap: wrap; padding: 0; }
+  .sb-item { padding: 8px 10px; border-left: 0; border-bottom: 2px solid transparent; }
+  .sb-item.on { border-left: 0; border-bottom-color: var(--accent); }
+  .topbar { padding: 0 var(--s3); flex-wrap: wrap; height: auto; min-height: 56px; }
+  .g2, .g3 { grid-template-columns: 1fr; }
+  .form-grid { grid-template-columns: 1fr; }
+}
+
+/* ==========================================================================
+   V3 登录页重排：单栏米色纸面，按附件图排列
+   仅覆盖展示样式，不改变任何 data-act 与登录功能
+   ========================================================================== */
+.login-wrap {
+  display: grid;
+  grid-template-columns: 1.06fr .94fr;
+  min-height: 100vh;
+  background: var(--paper);
+  padding: 0;
+}
+.login-hero { display: flex !important; }
+.login-panel {
+  width: auto;
+  margin: 0;
+  padding: 42px clamp(32px, 5vw, 88px) 48px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+}
+.lp-top {
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 28px;
+}
+.lp-stamp {
+  font-size: 13px;
+  padding: 5px 10px;
+  transform: rotate(-1deg);
+  letter-spacing: .04em;
+}
+.lp-head {
+  font-family: var(--f-serif);
+  font-size: 40px;
+  line-height: 1.2;
+  margin: 0 0 12px;
+  letter-spacing: -.02em;
+}
+.lp-sub {
+  color: #77736a;
+  font-size: 15px;
+  line-height: 1.7;
+  margin: 0 0 24px;
+}
+.role-tabs {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+  margin: 0 0 28px;
+}
+.role-card {
+  min-height: 84px;
+  padding: 14px 12px;
+  border-radius: 8px;
+  border: 1px solid #dedbd2;
+  background: #fffdf7;
+  box-shadow: none;
+}
+.role-card:hover { transform: none; box-shadow: 0 4px 14px rgba(51,47,39,.07); }
+.role-card.on {
+  border-color: #1d1c19;
+  box-shadow: inset 0 0 0 1px #1d1c19;
+}
+.role-card.on::after {
+  right: 14px;
+  top: 14px;
+  width: 9px;
+  height: 9px;
+}
+.role-card .rc-t {
+  font-family: var(--f-serif);
+  font-size: 16px;
+  font-weight: 600;
+  display: block;
+}
+.role-card .rc-d {
+  font-size: 11px;
+  color: #77736a;
+  margin-top: 8px;
+  display: block;
+  white-space: nowrap;
+}
+.field { margin-bottom: 20px; }
+.field > label {
+  font-size: 13px;
+  color: #4d4942;
+  font-weight: 600;
+  margin-bottom: 8px;
+}
+.field .field-hint,
+.field .hint {
+  font-size: 12px;
+  color: #8b867c;
+  line-height: 1.6;
+  margin-top: 7px;
+}
+.input, .select, .textarea {
+  border-radius: 8px;
+  min-height: 48px;
+  border-color: #dedbd2;
+}
+.login-account-box { position: relative; }
+.login-account-box .input {
+  padding-right: 38px;
+  appearance: none;
+  cursor: pointer;
+}
+.login-account-arrow {
+  position: absolute;
+  right: 14px;
+  top: 12px;
+  font-size: 16px;
+  color: #8b867c;
+  pointer-events: none;
+}
+.login-submit {
+  min-height: 48px;
+  margin-top: 8px;
+  font-size: 15px;
+  font-weight: 600;
+  border-radius: 8px;
+}
+.lp-links {
+  margin-top: 14px;
+  font-size: 13px;
+}
+.lp-links-secondary {
+  margin-top: 10px;
+  align-items: center;
+}
+.lp-links-secondary .mono { font-size: 11px; }
+.lp-note {
+  margin-top: 24px;
+  padding-top: 18px;
+  border-top: 1px dashed #d6d2c8;
+  font-size: 12px;
+  line-height: 1.6;
+  color: #8b867c;
+}
+@media (max-width: 900px) {
+  .login-wrap { grid-template-columns: minmax(200px, 42%) minmax(340px, 58%); padding: 0; }
+  .login-hero { min-height: 100vh; padding: 28px 18px; }
+  .login-panel { width: auto; padding: 30px 20px 36px; }
+  .lh-title { font-size: clamp(28px, 5.2vw, 56px); }
+  .lh-desc { font-size: 12px; line-height: 1.6; }
+  .lh-facts { gap: 14px; }
+  .lh-fact b { font-size: 16px; }
+  .lh-fact span { font-size: 10px; }
+  .lp-head { font-size: 28px; }
+  .lp-sub { font-size: 12px; margin-bottom: 18px; }
+  .role-tabs { gap: 6px; margin-bottom: 20px; }
+  .role-card { min-height: 72px; padding: 10px 8px; }
+  .role-card .rc-t { font-size: 13px; }
+  .role-card .rc-d { font-size: 9px; }
+  .field { margin-bottom: 14px; }
+  .input { min-height: 40px; font-size: 12px; }
+}
+@media (max-width: 640px) {
+  .role-tabs { grid-template-columns: 1fr; gap: 10px; }
+  .role-card { min-height: 72px; }
+  .lp-links { flex-direction: column; gap: 8px; }
+  .lp-links-secondary { flex-direction: row; }
+}
+
+/* ---------- V2.0 新增：三角色登录 / 快捷操作行 / 名单来源 / 状态印章 ---------- */
+.role-tabs { grid-template-columns: repeat(3, minmax(0,1fr)); }
+.stamp.s-pending, .stamp.s-ochre2 { color: var(--ochre); background: var(--ochre-bg); }
+.stamp.s-rejected, .stamp.s-active { color: var(--green); background: var(--green-bg); }
+.stamp.s-rejected { color: var(--red); background: var(--red-bg); }
+
+/* V3 登录页小屏兜底：始终保持左右结构，仅压缩字号与间距 */
+@media (max-width: 640px) {
+  .login-wrap { grid-template-columns: minmax(150px, 38%) minmax(300px, 62%); }
+  .login-hero { padding: 20px 12px; }
+  .login-panel { padding: 24px 14px 30px; }
+  .lh-title { font-size: 24px; }
+  .lh-desc { font-size: 11px; }
+  .lh-facts { gap: 10px; }
+  .lh-fact b { font-size: 14px; }
+  .lh-fact span { font-size: 9px; }
+  .lh-foot { font-size: 9px; }
+  .lp-head { font-size: 24px; }
+  .lp-sub { font-size: 11px; }
+  .role-tabs { grid-template-columns: 1fr; gap: 6px; }
+  .role-card { min-height: 56px; padding: 8px 10px; }
+  .role-card .rc-t { font-size: 12px; }
+  .role-card .rc-d { font-size: 9px; }
+  .lp-links { flex-direction: column; gap: 6px; font-size: 11px; }
+  .lp-links-secondary { flex-direction: row; }
+  .lp-note { font-size: 10px; }
+}
+
+/* 工作台右上角四项快捷操作，与「配置作业」同一行 */
+.quick-actions { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.qa-btn {
+  display: inline-flex; align-items: center; gap: 6px;
+  border: 1px solid var(--line-strong); background: var(--surface);
+  color: var(--ink-soft); font-size: 12px; padding: 7px 10px; cursor: pointer;
+  transition: border-color 160ms, color 160ms, background 160ms;
+}
+.qa-btn .ico { width: 15px; height: 15px; }
+.qa-btn:hover { border-color: var(--accent); color: var(--accent); background: var(--surface-2); }
+.qa-btn.primary { background: var(--ink); color: var(--surface); border-color: var(--ink); }
+.qa-btn.primary:hover { background: var(--accent); border-color: var(--accent); color: #fff; }
+.quick-actions.vertical { flex-direction: column; align-items: stretch; }
+.quick-actions.vertical .qa-btn { justify-content: flex-start; padding: 10px 12px; font-size: 13px; }
+
+/* 名单来源切换卡 */
+.roster-mode { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.rm-btn {
+  text-align: left; border: 1px dashed var(--line-strong); background: var(--surface-2);
+  padding: 12px; cursor: pointer; display: flex; flex-direction: column; gap: 6px;
+}
+.rm-btn b { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 600; }
+.rm-btn span { font-size: 11px; color: var(--muted); }
+.rm-btn:hover { border-color: var(--ink); }
+.rm-btn.on { border: 1px solid var(--ink); background: var(--surface); box-shadow: inset 0 0 0 1px var(--ink); }
+.rm-btn.on b { color: var(--accent); }
+
+/* 输入控件多行文本与筛选图标 */
+textarea.input { padding: 10px; line-height: 1.7; }
+.filter-bar label .ico { width: 13px; height: 13px; vertical-align: -2px; margin-right: 3px; }
+@media (max-width: 1100px) {
+  .roster-mode { grid-template-columns: 1fr; }
+  .quick-actions .qa-btn span { display: none; }
+}
+
+</style>
+</head>
+<body>
+<div id="root"></div>
+<div class="toast-stack" id="toasts" aria-live="polite"></div>
+<div id="modal-root"></div>
+<script>
+"use strict";
+/* 单一事实源由 build-html.js 注入，与 Word / Figma 交付物同源 */
+const SPEC = {"meta":{"product":"课堂作业小助手","version":"V3.0","date":"2026-11-24","platform":"PC 端可登录网站（桌面浏览器 ≥1280px 优先）","author":"司南（资深产品经理 Agent）","status":"原型评审稿 / 示意数据，待业务确认","scope":"管理员账号治理、教师布置与督促课堂作业、学生提交与查分","changeSummary":"V3 按第三次修改建议：①三类角色统一以工号/学号单字段登录；②教师台账「通知」弹窗可编辑短信并有默认内容，两种获批方式均弹确认框（发送/取消）；③短信记录可删除；④教师注册页去掉「当前待审核申请」「另一种开通方式」；⑤工作台去掉右侧「快捷操作」卡片；⑥新增「学期课程」模块并承接新增学期/课程/课程名单/保存前核对；⑦修复作业详情上传点击区。"},"demoNow":"2026-11-10 15:36","score":{"onTime":10,"late":5,"missing":-10,"unit":"分","note":"分值为作业创建时可配置项；本原型示例数据统一采用 10 / 5 / -10。"},"enums":{"homeworkStatus":{"not_started":"未开始","open":"进行中","closed_manual":"已关闭·手动","closed_auto":"已关闭·自动"},"submitStatus":{"not_submitted":"未提交","on_time":"正常提交","late":"补交","missing":"未交（已扣分）"},"closeMode":{"manual":"教师手动关闭","auto":"到时自动关闭"},"allowedExt":[".doc",".docx",".pdf",".wps",".jpg",".jpeg",".png"],"maxFileMB":20,"maxFiles":3,"roles":{"admin":"管理员","teacher":"教师","student":"学生"},"teacherStatus":{"active":"已启用","pending":"待审核","rejected":"未通过"},"smsType":{"approve":"注册审核通过通知","reject":"注册审核不通过通知","direct":"后台添加账号通知（口头告知场景留痕）","reset":"密码重置通知"},"passwordRule":{"studentDefault":"学生缺省密码 = 本人学号","teacherDefault":"教师初始密码由注册时填写或管理员设置","adminDefault":"管理员账号由系统预置"},"rosterRule":{"courseDefault":"每次课堂作业默认使用该课程名单","override":"可为单次作业单独上传名单，覆盖课程名单","noOrphan":"不存在没有课程的学生名单"}},"terms":[{"id":"T-01","name":"2026-2027-1","label":"2026–2027 学年 第一学期","active":true},{"id":"T-02","name":"2025-2026-2","label":"2025–2026 学年 第二学期","active":false}],"courses":[{"id":"C01","name":"大学物理","code":"PHY-102","termId":"T-01","teacher":"李文渊"},{"id":"C02","name":"数据结构","code":"CS-203","termId":"T-01","teacher":"李文渊"},{"id":"C03","name":"高等数学","code":"MATH-101","termId":"T-02","teacher":"李文渊"}],"students":[{"id":"S01","no":"20230101","name":"陈一诺","cls":"计科2301"},{"id":"S02","no":"20230102","name":"林知远","cls":"计科2301"},{"id":"S03","no":"20230103","name":"苏晚晴","cls":"计科2301"},{"id":"S04","no":"20230104","name":"周砚舟","cls":"计科2301"},{"id":"S05","no":"20230201","name":"许清和","cls":"软工2302"},{"id":"S06","no":"20230202","name":"沈亦白","cls":"软工2302"},{"id":"S07","no":"20230203","name":"唐可欣","cls":"软工2302"},{"id":"S08","no":"20230204","name":"陆行舟","cls":"软工2302"},{"id":"S09","no":"20230301","name":"江屿","cls":"智能2303"},{"id":"S10","no":"20230302","name":"顾星遥","cls":"智能2303"},{"id":"S11","no":"20230303","name":"温以宁","cls":"智能2303"},{"id":"S12","no":"20230304","name":"叶承宇","cls":"智能2303"}],"homeworks":[{"id":"HW-01","seq":1,"name":"第1章 质点运动学 随堂练","courseId":"C01","termId":"T-01","openAt":"2026-09-14 08:00","closeAt":"2026-09-18 12:00","scoreOnTime":10,"scoreLate":5,"scoreMissing":-10,"status":"closed_auto","closeMode":"auto","closedAt":"2026-09-18 12:00","allowLate":true},{"id":"HW-02","seq":2,"name":"第2章 动量守恒 实验报告","courseId":"C01","termId":"T-01","openAt":"2026-10-12 08:00","closeAt":"2026-10-16 23:59","scoreOnTime":10,"scoreLate":5,"scoreMissing":-10,"status":"closed_auto","closeMode":"auto","closedAt":"2026-10-16 23:59","allowLate":true},{"id":"HW-03","seq":3,"name":"第3章 能量守恒 课堂作业","courseId":"C01","termId":"T-01","openAt":"2026-11-06 08:00","closeAt":"2026-11-10 12:00","scoreOnTime":10,"scoreLate":5,"scoreMissing":-10,"status":"closed_manual","closeMode":"manual","closedAt":"2026-11-10 11:42","closeNote":"教师于截止时间前手动关闭，用于演示「手动关闭」","allowLate":true,"isFocus":true},{"id":"HW-04","seq":4,"name":"第4章 刚体转动 习题","courseId":"C01","termId":"T-01","openAt":"2026-11-10 10:00","closeAt":"2026-11-15 23:59","scoreOnTime":10,"scoreLate":5,"scoreMissing":-10,"status":"open","closeMode":null,"closedAt":null,"closeNote":"进行中，用于演示「上传→删除→重新提交」与「教师手动关闭」","allowLate":true},{"id":"HW-05","seq":5,"name":"第5章 简谐振动 预习","courseId":"C01","termId":"T-01","openAt":"2026-11-20 08:00","closeAt":"2026-11-27 23:59","scoreOnTime":10,"scoreLate":5,"scoreMissing":-10,"status":"not_started","closeMode":null,"closedAt":null,"allowLate":true},{"id":"HW-CS-01","seq":1,"name":"第1章 线性表 随堂练","courseId":"C02","termId":"T-01","openAt":"2026-09-20 08:00","closeAt":"2026-09-25 23:59","scoreOnTime":10,"scoreLate":5,"scoreMissing":-10,"status":"closed_auto","closeMode":"auto","closedAt":"2026-09-25 23:59","allowLate":true},{"id":"HW-CS-02","seq":2,"name":"第6章 图 课堂作业","courseId":"C02","termId":"T-01","openAt":"2026-11-08 08:00","closeAt":"2026-11-18 23:59","scoreOnTime":10,"scoreLate":5,"scoreMissing":-10,"status":"open","closeMode":null,"closedAt":null,"allowLate":true},{"id":"HW-OLD-01","seq":1,"name":"热学 课堂练习","courseId":"C03","termId":"T-02","openAt":"2026-03-09 08:00","closeAt":"2026-03-14 23:59","scoreOnTime":10,"scoreLate":5,"scoreMissing":-10,"status":"closed_auto","closeMode":"auto","closedAt":"2026-03-14 23:59","allowLate":true}],"submissions":{"HW-03":{"S01":{"state":"on_time","at":"2026-11-09 20:14","files":["陈一诺_第3章作业.pdf"]},"S02":{"state":"on_time","at":"2026-11-08 21:03","files":["第3章能量守恒_林知远.docx"]},"S03":{"state":"on_time","at":"2026-11-10 09:26","files":["能量守恒习题.pdf"]},"S04":{"state":"late","at":"2026-11-10 13:05","files":["周砚舟_补交.wps"]},"S05":{"state":"on_time","at":"2026-11-07 18:42","files":["许清和_第3章.pdf"]},"S06":{"state":"on_time","at":"2026-11-09 22:11","files":["沈亦白_作业.png"]},"S07":{"state":"late","at":"2026-11-10 14:20","files":["唐可欣_第3章补交.pdf","补充推导.jpg"]},"S09":{"state":"on_time","at":"2026-11-10 10:57","files":["江屿_第3章.docx"]},"S10":{"state":"late","at":"2026-11-10 15:02","files":["顾星遥_补交.pdf"]}},"HW-04":{"S01":{"state":"on_time","at":"2026-11-10 11:20","files":["陈一诺_第4章.pdf"]},"S02":{"state":"on_time","at":"2026-11-10 14:08","files":["刚体转动_林知远.docx"]}},"HW-01":{"S01":{"state":"on_time","at":"2026-09-17 19:00","files":["随堂练.pdf"]},"S02":{"state":"on_time","at":"2026-09-16 20:31","files":["林知远.pdf"]},"S03":{"state":"on_time","at":"2026-09-18 09:12","files":["苏晚晴.pdf"]},"S04":{"state":"late","at":"2026-09-18 15:40","files":["周砚舟_补交.pdf"]}},"HW-02":{"S01":{"state":"on_time","at":"2026-10-15 21:00","files":["动量实验报告.pdf"]},"S02":{"state":"on_time","at":"2026-10-14 18:22","files":["林知远_实验.docx"]},"S12":{"state":"on_time","at":"2026-10-16 22:40","files":["叶承宇_实验.pdf"]}},"HW-CS-01":{"S01":{"state":"on_time","at":"2026-09-24 20:00","files":["线性表.pdf"]},"S12":{"state":"late","at":"2026-09-26 08:10","files":["叶承宇_补交.pdf"]}},"HW-CS-02":{},"HW-05":{},"HW-OLD-01":{"S01":{"state":"on_time","at":"2026-03-13 20:00","files":["热学练习.pdf"]},"S12":{"state":"on_time","at":"2026-03-12 19:00","files":["叶承宇_热学.pdf"]}}},"accounts":{"teacher":{"role":"teacher","name":"李文渊","account":"T2026001","title":"任课教师","id":"T2026001","no":"T2026001","password":"demo1234","phone":"139****1122","status":"active","source":"后台直接添加"},"students":[{"role":"student","id":"S12","name":"叶承宇","account":"20230304","hint":"推荐演示：本次作业未交","password":"20230304","phone":""},{"role":"student","id":"S01","name":"陈一诺","account":"20230101","hint":"已正常提交","password":"20230101","phone":""},{"role":"student","id":"S04","name":"周砚舟","account":"20230104","hint":"已补交","password":"20230104","phone":""},{"role":"student","id":"S02","name":"林知远","account":"20230102","hint":"已正常提交","password":"20230102","phone":""}],"admin":{"role":"admin","id":"A2026001","account":"A2026001","name":"赵敏","password":"admin888","phone":"138****0001","title":"系统管理员"}},"pages":[{"id":"login","role":"public","title":"登录页","nav":"工号 / 学号 / 管理员账号 + 密码登录；教师注册入口"},{"id":"register-teacher","role":"public","title":"教师注册","nav":"填写工号、姓名、手机号、初始密码并提交审核"},{"id":"guide","role":"public","title":"原型导览","nav":"三类角色演示脚本与页面直达"},{"id":"a-dash","role":"admin","title":"管理员总览","nav":"待审核教师、账号数、名单数、短信数"},{"id":"a-requests","role":"admin","title":"注册审核","nav":"批准/驳回教师注册并触发短信通知"},{"id":"a-teachers","role":"admin","title":"教师账号管理","nav":"后台直接添加或批量导入教师工号与密码"},{"id":"a-passwords","role":"admin","title":"学生密码管理","nav":"按课程查名单，重置为学号或设置特定密码"},{"id":"a-sms","role":"admin","title":"短信通知记录","nav":"审核结果与账号通知的留痕"},{"id":"t-dash","role":"teacher","title":"教师工作台","nav":"任意学期/课程/作业总览；右上角四项快捷操作；不再显示快捷操作卡片"},{"id":"t-termcourse","role":"teacher","title":"学期课程","nav":"新增学期、新增课程、课程名单（一门课一份）、保存前核对"},{"id":"t-works","role":"teacher","title":"作业管理","nav":"任意学期/课程/作业查询与关闭"},{"id":"t-setup","role":"teacher","title":"作业设置","nav":"单次名单覆盖、分值与时间；不再出现新增学期/课程与课程名单"},{"id":"t-roster","role":"teacher","title":"学生名单","nav":"按学期+课程查看与维护该课程名单"},{"id":"t-ledger","role":"teacher","title":"本次作业台账","nav":"已交/未交/补交与每人分数"},{"id":"t-stats","role":"teacher","title":"提交统计","nav":"单次作业或整门课程全部作业的统计，点击下钻名单"},{"id":"t-list","role":"teacher","title":"统计名单详情","nav":"按统计项筛选名单"},{"id":"t-profile","role":"teacher","title":"教师个人中心","nav":"修改密码与短信接收手机号"},{"id":"s-home","role":"student","title":"学生作业中心","nav":"按学期与课程查找课堂作业"},{"id":"s-detail","role":"student","title":"作业详情与提交","nav":"上传/删除/重交/关闭后补交"},{"id":"s-grades","role":"student","title":"我的成绩","nav":"该学期该课程全部作业、得分与未交情况"},{"id":"s-profile","role":"student","title":"学生个人中心","nav":"修改密码、添加手机号"}],"design":{"direction":"教务档案 / 编辑式纸质（Editorial register）","displayFont":"Fraunces（拉丁展示）+ 思源宋体 / Songti SC（中文标题）","bodyFont":"思源黑体 / PingFang SC / Microsoft YaHei","monoFont":"DM Mono / JetBrains Mono（学号、时间、分数等宽数字）","tokens":{"paper":"#F6F2E8","surface":"#FFFCF5","ink":"#211F1A","inkSoft":"#4A463D","muted":"#7A756A","line":"#DCD4C2","accent":"#C2452D","green":"#2C6A4B","ochre":"#B07A22","red":"#C2452D","sidebar":"#211F1A","sidebarText":"#F0EBDF"},"memoryPoint":"「作业登记册」——台账采用横线登记册与序号列，状态用一方印章式色块标记，而非普通圆角徽标。","canvas":{"w":1440,"h":900}},"stats":{"total":12,"onTime":6,"late":3,"missing":3,"submitted":9,"onTimePct":50,"latePct":25,"missingPct":25,"submittedPct":75,"scoreSum":45},"smsTemplates":{"approve":{"title":"注册审核通过通知","content":"您已通过审批，现在可以使用课堂作业小助手了，您的登录号是您的工号，初始密码也是您的工号。","note":"默认内容；发送前可编辑。实际以该教师工号与初始密码为准。"},"reject":{"title":"注册审核不通过通知","content":"您的教师注册申请未通过。原因：{原因}，请联系教务核实后重新提交。","note":"默认内容；驳回时需补充原因。"},"direct":{"title":"后台开通账号通知","content":"管理员已为您开通教师账号，登录号是您的工号{工号}，初始密码是{初始密码}，请登录后及时修改密码。","note":"后台直接添加/批量导入获批后可选发送。"}},"teachers":[{"id":"T2026001","no":"T2026001","name":"李文渊","phone":"139****1122","password":"demo1234","status":"active","source":"后台直接添加","appliedAt":"2026-08-20 09:00","reason":""},{"id":"T2026002","no":"T2026002","name":"宋知微","phone":"139****3344","password":"song2026","status":"active","source":"教师注册审核通过","appliedAt":"2026-09-01 10:22","reason":""},{"id":"T2026003","no":"T2026003","name":"陆青川","phone":"137****5566","password":"demo1234","status":"pending","source":"教师注册申请","appliedAt":"2026-11-16 14:05","reason":""},{"id":"T2026004","no":"T2026004","name":"沈书宁","phone":"136****7788","password":"shen2026","status":"pending","source":"教师注册申请","appliedAt":"2026-11-17 09:31","reason":""},{"id":"T2026005","no":"T2026005","name":"方亦舟","phone":"135****9900","password":"fang2026","status":"rejected","source":"教师注册申请","appliedAt":"2026-11-14 16:40","reason":"工号与人事系统不一致，请联系教务核实后重新提交"}],"studentPasswords":{"S01":{"current":"20230101","default":"20230101","updatedAt":"—","updatedBy":"系统默认"},"S02":{"current":"20230102","default":"20230102","updatedAt":"—","updatedBy":"系统默认"},"S03":{"current":"20230103","default":"20230103","updatedAt":"—","updatedBy":"系统默认"},"S04":{"current":"ZYZ*0426","default":"20230104","updatedAt":"2026-11-15 10:12","updatedBy":"管理员 赵敏"},"S05":{"current":"20230201","default":"20230201","updatedAt":"—","updatedBy":"系统默认"},"S06":{"current":"20230202","default":"20230202","updatedAt":"—","updatedBy":"系统默认"},"S07":{"current":"20230203","default":"20230203","updatedAt":"—","updatedBy":"系统默认"},"S08":{"current":"20230204","default":"20230204","updatedAt":"—","updatedBy":"系统默认"},"S09":{"current":"20230301","default":"20230301","updatedAt":"—","updatedBy":"系统默认"},"S10":{"current":"20230302","default":"20230302","updatedAt":"—","updatedBy":"系统默认"},"S11":{"current":"20230303","default":"20230303","updatedAt":"—","updatedBy":"系统默认"},"S12":{"current":"20230304","default":"20230304","updatedAt":"—","updatedBy":"系统默认"}},"studentPhones":{"S01":"","S02":"","S03":"","S04":"","S05":"","S06":"","S07":"","S08":"","S09":"","S10":"","S11":"","S12":"138****3021"},"courseRosters":{"C01":["S01","S02","S03","S04","S05","S06","S07","S08","S09","S10","S11","S12"],"C02":["S01","S02","S03","S04","S09","S10","S11","S12"],"C03":["S05","S06","S07","S08"]},"homeworkRosters":{},"smsLog":[{"id":"SMS-001","to":"139****3344","teacher":"宋知微","type":"approve","content":"您的教师注册申请已通过。登录工号：T2026002，初始密码：song2026。请登录后及时修改密码。","time":"2026-09-01 11:05","status":"已发送"},{"id":"SMS-002","to":"135****9900","teacher":"方亦舟","type":"reject","content":"您的教师注册申请未通过。原因：工号与人事系统不一致，请联系教务核实后重新提交。","time":"2026-11-14 17:02","status":"已发送"},{"id":"SMS-003","to":"139****1122","teacher":"李文渊","type":"direct","content":"管理员已为您创建教师账号，工号 T2026001。密码已口头告知，请登录后在个人中心修改。","time":"2026-08-20 09:05","status":"已发送（口头告知场景留痕）"}],"credentials":{"admin":{"account":"A2026001","password":"admin888"},"teacher":{"account":"T2026001","password":"demo1234"},"teacherPending":{"account":"T2026003","password":"demo1234","name":"陆青川"},"student":{"account":"20230304","password":"20230304","name":"叶承宇"}},"demoRoutes":[{"id":"R1","name":"教师注册 → 审核 → 登录","desc":"登录页点「教师注册」提交申请 → 管理员端审核批准 → 自动弹出短信确认框（默认写明登录号=工号、初始密码=工号，可编辑，发送/取消）→ 短信记录可删除 → 用工号登录教师端。"},{"id":"R2","name":"后台直接添加教师","desc":"管理员端「教师账号管理」手工添加或批量导入工号与密码 → 保存后自动弹出短信确认框（发送/取消）→ 教师用工号登录。"},{"id":"R3","name":"学期课程与作业名单","desc":"教师端「学期课程」新增学期与课程、维护课程名单（一门课一份）、保存前核对 → 新建作业默认继承课程名单，可切换为单次作业单独名单。"},{"id":"R4","name":"全局查询","desc":"工作台/作业管理/学生名单/提交统计均可选任意学期、任意课程；统计支持「全部作业汇总」与「单次作业」两种口径。"},{"id":"R5","name":"个人中心","desc":"教师与学生均可在个人中心修改密码；教师可修改短信手机号，学生可添加手机号。"},{"id":"R6","name":"学生密码治理","desc":"管理员端「学生密码管理」选课程 → 重置某学生为学号缺省密码，或设置特定密码。"},{"id":"R7","name":"统一账号登录","desc":"管理员、教师、学生均只用账号字段登录：管理员 A2026001、教师 T2026001（工号）、学生 20230304（学号）+ 密码，系统按账号自动识别角色。"},{"id":"R8","name":"短信通知管理","desc":"教师账号台账「通知」打开可编辑短信弹窗；审核通过/后台添加获批后自动弹确认框；短信通知记录支持逐条删除。"}]};
+
+/* ---- app-core.js ---- */
+/* ==========================================================================
+   课堂作业小助手 V3.0 — 核心状态 / 通用组件 / 登录 / 导览 / 教师端
+   V3：统一账号登录、短信确认弹窗、学期课程模块、页面精简、上传修复
+   ========================================================================== */
+
+/* ---------------- 状态与持久化 ---------------- */
+const LS_KEY = "ktzy_proto_db_v3";
+const CLOCKS = { now: "2026-11-10 15:36", after: "2026-11-16 09:00" };
+
+function clone(o) { return JSON.parse(JSON.stringify(o)); }
+function freshDB() {
+  return {
+    terms: clone(SPEC.terms),
+    courses: clone(SPEC.courses),
+    students: clone(SPEC.students),
+    homeworks: clone(SPEC.homeworks),
+    submissions: clone(SPEC.submissions),
+    focusWorkId: "HW-03",
+    teachers: clone(SPEC.teachers),
+    courseRosters: JSON.parse(JSON.stringify(SPEC.courseRosters)),
+    homeworkRosters: clone(SPEC.homeworkRosters),
+    studentPasswords: clone(SPEC.studentPasswords),
+    studentPhones: clone(SPEC.studentPhones),
+    smsLog: clone(SPEC.smsLog),
+  };
+}
+function loadDB() {
+  try {
+    const raw = localStorage.getItem(LS_KEY);
+    if (raw) { const d = JSON.parse(raw); if (d && d.homeworks && d.students) return d; }
+  } catch (e) { /* 本地存储不可用时退回内存态 */ }
+  return freshDB();
+}
+function saveDB() { try { localStorage.setItem(LS_KEY, JSON.stringify(DB)); } catch (e) {} }
+
+let DB = loadDB();
+let S = {
+  role: null,            // 'admin' | 'teacher' | 'student'
+  user: null,             // 当前登录用户对象
+  page: "login",
+  params: {},
+  clock: "now",           // 'now' | 'after' —— 演示时钟，用于触发「到时自动关闭」
+  loginRole: "teacher",
+  loginAccount: "T2026001",
+  loginPassword: "demo1234",
+  ledgerTab: "all",
+  statFilter: "on_time",
+  filters: { term: "T-01", course: "C01", hw: "HW-03", status: "all", kw: "" },
+  statHw: "all",          // 提交统计口径：'all' = 本课程全部作业汇总；作业ID = 单次作业
+  setupId: "HW-03",
+  setupDraft: null,
+  uploadFiles: [],
+  rosterDraft: { name: "", no: "", cls: "" },
+  termDraft: "",
+  courseDraft: { name: "", code: "" },
+  regDraft: { no: "", name: "", phone: "", password: "" },
+  teacherDraft: { no: "", name: "", phone: "", password: "" },
+  batchText: "",
+  pwdDraft: { value: "", phone: "", confirm: "" },
+  adminPwdId: null,
+  rosterCourse: "C01",
+  rosterHw: null,         // 非空表示正在维护某次作业的单独名单
+  tcTerm: "T-01",         // 学期课程模块：当前学期
+  tcCourse: "C01",        // 学期课程模块：当前课程
+  smsDraftId: null,       // 短信编辑弹窗：目标教师ID
+  modal: null,
+};
+
+/* ---------------- 通用工具 ---------------- */
+function esc(v) {
+  return String(v == null ? "" : v).replace(/[&<>"']/g, (c) =>
+    ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+}
+function ts(s) { return new Date(String(s).replace(/-/g, "/").replace("T", " ")).getTime(); }
+function nowStr() { return CLOCKS[S.clock]; }
+function nowTS() { return ts(nowStr()); }
+function hw(id) { return DB.homeworks.find((h) => h.id === id) || null; }
+function course(id) { return DB.courses.find((c) => c.id === id) || { name: "—", code: "—" }; }
+function term(id) { return DB.terms.find((t) => t.id === id) || { label: "—" }; }
+function stu(id) { return DB.students.find((s) => s.id === id) || null; }
+function focusHW() { return hw(S.filters.hw) || hw(DB.focusWorkId) || DB.homeworks[0]; }
+function teachersOf(id) { return DB.teachers.find((t) => t.id === id || t.no === id) || null; }
+function smsSend(to, teacher, type, content) {
+  DB.smsLog.unshift({ id: "SMS-" + String(DB.smsLog.length + 1).padStart(3, "0"), to, teacher, type, content, time: nowStr(), status: "已发送" });
+  saveDB();
+}
+function maskPhone(p) { return p ? String(p).replace(/(\d{3})\d{4}(\d{4})/, "$1****$2") : "未填写"; }
+function maskPwd(p) { return p ? "•".repeat(Math.min(10, String(p).length)) : "—"; }
+/* 课程名单：一门课程一份；单次作业可单独覆盖 */
+function courseStudents(courseId) { return (DB.courseRosters[courseId] || []).map(stu).filter(Boolean); }
+function rosterOf(hwId) {
+  const h = hw(hwId);
+  if (!h) return [];
+  const override = DB.homeworkRosters[hwId];
+  if (override && override.length) return override.map(stu).filter(Boolean);
+  return courseStudents(h.courseId);
+}
+function courseOfTerm(termId) { return DB.courses.filter((c) => c.termId === termId); }
+function homeworksOf(termId, courseId) {
+  return DB.homeworks.filter((h) => (!termId || h.termId === termId) && (!courseId || h.courseId === courseId));
+}
+function statusLabel(st) { return SPEC.enums.homeworkStatus[st] || st; }
+function submitLabel(st) { return SPEC.enums.submitStatus[st] || st; }
+function dt(s) { return s ? String(s).replace(" ", "T") : ""; }
+function dtBack(s) { return s ? String(s).replace("T", " ") : ""; }
+function fmtTime(s) { return s ? String(s).slice(5) : "—"; }
+
+/* 作业的有效状态：手动关闭优先；到时自动关闭按演示时钟判定 */
+function effStatus(h) {
+  if (h.status === "closed_manual" || h.status === "closed_auto") return h.status;
+  if (nowTS() >= ts(h.closeAt)) return "closed_auto";
+  if (nowTS() < ts(h.openAt)) return "not_started";
+  return "open";
+}
+function isClosed(h) { const s = effStatus(h); return s === "closed_manual" || s === "closed_auto"; }
+function isOpen(h) { return effStatus(h) === "open"; }
+
+/* 单个学生在某个作业的提交状态 */
+function stateOf(hwId, sid) {
+  const rec = (DB.submissions[hwId] || {})[sid];
+  if (rec && rec.state && rec.state !== "not_submitted") return rec.state;
+  const h = hw(hwId);
+  return h && isClosed(h) ? "missing" : "not_submitted";
+}
+function recOf(hwId, sid) { return (DB.submissions[hwId] || {})[sid] || null; }
+function scoreOf(st, h) {
+  if (st === "on_time") return h.scoreOnTime;
+  if (st === "late") return h.scoreLate;
+  if (st === "missing") return h.scoreMissing;
+  return null;
+}
+function scoreClass(v) { return v == null ? "" : v < 0 ? "minus" : v >= 10 ? "plus" : "latescore"; }
+function scoreText(v) { return v == null ? "—" : (v > 0 ? "+" : "") + v; }
+
+/* 台账统计（口径：以当前名单总人数为分母） */
+function statsOf(hwId) {
+  const h = hw(hwId) || {};
+  let onTime = 0, late = 0, missing = 0, notSubmitted = 0;
+  const roster = rosterOf(hwId);
+  roster.forEach((s) => {
+    const st = stateOf(hwId, s.id);
+    if (st === "on_time") onTime++;
+    else if (st === "late") late++;
+    else if (st === "missing") missing++;
+    else notSubmitted++;
+  });
+  const total = roster.length;
+  const submitted = onTime + late;
+  const pct = (n) => total ? Math.round((n / total) * 100) : 0;
+  return {
+    total, onTime, late, missing, notSubmitted, submitted,
+    onTimePct: pct(onTime), latePct: pct(late), missingPct: pct(missing), submittedPct: pct(submitted),
+    scoreSum: onTime * (h.scoreOnTime || 0) + late * (h.scoreLate || 0) + missing * (h.scoreMissing || 0),
+  };
+}
+function listByState(hwId, key) {
+  const groups = {
+    on_time: ["on_time"], late: ["late"], missing: ["missing", "not_submitted"],
+    submitted: ["on_time", "late"], all: null,
+  };
+  const want = groups[key];
+  return rosterOf(hwId).filter((s) => !want || want.includes(stateOf(hwId, s.id)));
+}
+
+/* ---------------- 图标（内联 SVG，不用 emoji 冒充功能图标） ---------------- */
+const I = (p, sz) => `<svg class="ico" width="${sz || 18}" height="${sz || 18}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${p}</svg>`;
+const ICONS = {
+  dash: I('<rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/>'),
+  works: I('<path d="M4 6h16M4 12h16M4 18h10"/><circle cx="19" cy="18" r="2"/>'),
+  setup: I('<path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/>'),
+  roster: I('<circle cx="9" cy="8" r="3"/><path d="M3 20v-2a6 6 0 0 1 12 0v2"/><path d="M17 11a3 3 0 1 0-1-5.8M18 20v-2a5 5 0 0 0-2-4"/>'),
+  ledger: I('<path d="M4 4h13a2 2 0 0 1 2 2v14H6a2 2 0 0 1-2-2z"/><path d="M8 8h8M8 12h8M8 16h5"/>'),
+  stats: I('<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>'),
+  home: I('<path d="M3 11 12 3l9 8"/><path d="M5 10v10h14V10"/><path d="M9 20v-6h6v6"/>'),
+  grades: I('<circle cx="12" cy="9" r="5"/><path d="m8.5 13.5-1.5 8 5-3 5 3-1.5-8"/>'),
+  logout: I('<path d="M10 4H5a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h5"/><path d="M14 8l4 4-4 4M18 12H9"/>'),
+  guide: I('<circle cx="12" cy="12" r="9"/><path d="m15 9-2 5-4 2 2-5z"/>'),
+  back: I('<path d="M19 12H5M11 6l-6 6 6 6"/>'),
+  close: I('<path d="M18 6 6 18M6 6l12 12"/>'),
+  upload: I('<path d="M12 16V4M8 8l4-4 4 4"/><path d="M4 16v3a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-3"/>'),
+  trash: I('<path d="M4 7h16M10 11v6M14 11v6M5 7l1 13h12l1-13M9 7V4h6v3"/>'),
+  plus: I('<path d="M12 5v14M5 12h14"/>'),
+  search: I('<circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/>'),
+  download: I('<path d="M12 4v12M8 12l4 4 4-4M4 20h16"/>'),
+  clock: I('<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>'),
+  book: I('<path d="M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2z"/><path d="M8 7h7M8 11h7"/>'),
+  admin: I('<path d="M12 3 4 6v5c0 5 3.4 8.6 8 10 4.6-1.4 8-5 8-10V6z"/><path d="m9 12 2 2 4-4"/>'),
+  user: I('<circle cx="12" cy="8" r="4"/><path d="M4 21v-2a8 8 0 0 1 16 0v2"/>'),
+  key: I('<circle cx="8" cy="15" r="4"/><path d="m11 12 8-8 2 2-2 2 1 1-2 2-1-1-3 3"/>'),
+  phone: I('<path d="M6 3h4l2 5-3 2a12 12 0 0 0 5 5l2-3 5 2v4a2 2 0 0 1-2 2C10 20 4 14 4 5a2 2 0 0 1 2-2z"/>'),
+  approve: I('<path d="M20 6 9 17l-5-5"/>'),
+  reject: I('<path d="M18 6 6 18M6 6l12 12"/>'),
+  filter: I('<path d="M3 5h18l-7 8v6l-4 2v-8z"/>'),
+};
+/* 全局筛选条：学期 / 课程 / 作业，跨页面共用 */
+function scopeBar(extra) {
+  const courses = courseOfTerm(S.filters.term);
+  const hws = homeworksOf(S.filters.term, S.filters.course);
+  return `<div class="filter-bar reveal">
+    <label class="muted" style="font-size:12px">${ICONS.filter} 学期</label>
+    <select class="select" data-act="scope" data-k="term">${DB.terms.map((t) => `<option value="${t.id}" ${S.filters.term === t.id ? "selected" : ""}>${esc(t.label)}</option>`).join("")}</select>
+    <label class="muted" style="font-size:12px">课程</label>
+    <select class="select" data-act="scope" data-k="course">${courses.map((c) => `<option value="${c.id}" ${S.filters.course === c.id ? "selected" : ""}>${esc(c.name)}（${esc(c.code)}）</option>`).join("")}</select>
+    <label class="muted" style="font-size:12px">作业</label>
+    <select class="select" data-act="scope" data-k="hw">
+      <option value="all" ${S.filters.hw === "all" ? "selected" : ""}>全部作业（汇总）</option>
+      ${hws.map((h) => `<option value="${h.id}" ${S.filters.hw === h.id ? "selected" : ""}>${esc(h.name)}</option>`).join("")}
+    </select>
+    <span class="spacer"></span>${extra || ""}
+  </div>`;
+}
+/* 工作台右上角快捷操作行：与「配置作业」同一行 */
+function quickActions(cls) {
+  return `<div class="quick-actions ${cls || ""}">
+    <button class="qa-btn" data-act="nav" data-page="t-works">${ICONS.works}<span>作业管理与关闭</span></button>
+    <button class="qa-btn" data-act="nav" data-page="t-stats">${ICONS.stats}<span>提交统计图表</span></button>
+    <button class="qa-btn" data-act="nav" data-page="t-roster">${ICONS.roster}<span>学生名单</span></button>
+    <button class="qa-btn primary" data-act="open-setup" data-id="${S.filters.hw === "all" ? "new" : S.filters.hw}">${ICONS.setup}<span>配置作业</span></button>
+  </div>`;
+}
+
+/* ---------------- 片段组件 ---------------- */
+function stamp(st, mini) {
+  return `<span class="stamp s-${st} ${mini ? "mini" : ""}">${esc(submitLabel(st))}</span>`;
+}
+function hwStamp(h, mini) {
+  const st = effStatus(h);
+  const txt = statusLabel(st) + (st === "closed_manual" ? " · 手动" : st === "closed_auto" ? " · 自动" : "");
+  return `<span class="stamp s-${st} ${mini ? "mini" : ""}">${esc(txt)}</span>`;
+}
+function pageHead(kicker, title, desc, actions) {
+  return `<div class="page-head reveal">
+    <div><div class="page-kicker">${esc(kicker)}</div>
+      <h1 class="page-title">${esc(title)}</h1>
+      <p class="page-desc">${esc(desc)}</p></div>
+    <div class="page-actions">${actions || ""}</div>
+  </div>`;
+}
+function kpi(title, value, desc, color, wm, act, attrs) {
+  return `<div class="kpi ${act ? "clickable reveal" : "reveal"}" style="--kpi-color:${color}" ${act ? `data-act="${act}" ${attrs || ""}` : ""}>
+    <div class="k-t">${esc(title)}</div><div class="k-v">${value}</div>
+    <div class="k-d">${esc(desc)}</div><div class="k-wm">${esc(wm || "")}</div></div>`;
+}
+function toast(msg, ok) {
+  const stack = document.getElementById("toasts");
+  const el = document.createElement("div");
+  el.className = "toast" + (ok ? " ok" : "");
+  el.textContent = msg;
+  stack.appendChild(el);
+  setTimeout(() => { el.style.opacity = "0"; el.style.transform = "translateX(24px)"; el.style.transition = "all 300ms"; setTimeout(() => el.remove(), 320); }, 2600);
+}
+function modal(title, body, foot) {
+  S.modal = `<div class="modal-mask" data-act="modal-mask"><div class="modal" data-stop="1">
+    <div class="modal-head"><h3>${esc(title)}</h3><button class="btn btn-ghost btn-sm" data-act="modal-close" aria-label="关闭">${ICONS.close}</button></div>
+    <div class="modal-body">${body}</div><div class="modal-foot">${foot || ""}</div></div></div>`;
+  document.getElementById("modal-root").innerHTML = S.modal;
+}
+function closeModal() { S.modal = null; document.getElementById("modal-root").innerHTML = ""; }
+
+/* V3：短信确认弹窗——默认内容可编辑，发送/取消二选一 */
+function openSmsConfirm(teacher, type, defaultContent, note) {
+  S.smsDraftId = teacher.id;
+  const body = `<div class="notice info" style="font-size:12px;margin-bottom:14px">
+      ${esc(note || "系统已生成默认短信，发送前可编辑。原型仅演示，不真实发送。")}</div>
+    <div style="font-size:13px;line-height:2;margin-bottom:10px">
+      接收人：<b>${esc(teacher.name)}</b> · 手机号：<span class="mono">${esc(maskPhone(teacher.phone))}</span></div>
+    <div class="field"><label>短信内容（可编辑）</label>
+      <textarea class="input" id="sms-content" rows="5" style="resize:vertical;line-height:1.8">${esc(defaultContent)}</textarea></div>
+    <div class="muted" style="font-size:11px">默认文案：登录号=工号，初始密码=工号；如需与账号实际密码不一致，请在发送前手动修改。</div>`;
+  const foot = `<button class="btn" data-act="sms-cancel">取消</button>
+    <button class="btn btn-primary" data-act="sms-send-confirm" data-id="${esc(teacher.id)}" data-type="${esc(type)}">${ICONS.phone} 确认发送短信</button>`;
+  modal("发送短信通知 · " + (SPEC.enums.smsType[type] || "通知"), body, foot);
+}
+
+/* ---------------- 登录页 ---------------- */
+/* V3：按账号自动识别角色——A 开头=管理员，T 开头=教师，纯数字=学号=学生 */
+/* V3 登录页：仅按参考图重排展示，不改变登录、快捷填入、注册、导览与重置功能 */
+function renderLogin() {
+  const acc = String(S.loginAccount || "T2026001").trim();
+  const role = roleByAccount(acc);
+  const roleInfo = {
+    teacher: {
+      name: "教师",
+      accountLabel: "教师工号",
+      button: "进入教师工作台 →",
+      hint: "用工号登录 · 演示：T2026001 / demo1234；新注册教师须管理员审核通过后才能登录",
+      cardDesc: "工号登录 · 布置 · 台账",
+    },
+    student: {
+      name: "学生",
+      accountLabel: "学生学号",
+      button: "进入学生工作台 →",
+      hint: "用学号登录 · 演示：20230304 / 20230304；初始密码与学号一致",
+      cardDesc: "学号登录 · 提交 · 查分",
+    },
+    admin: {
+      name: "管理员",
+      accountLabel: "管理员工号",
+      button: "进入管理后台 →",
+      hint: "用管理员工号登录 · 演示：A2026001 / admin888",
+      cardDesc: "审核 · 账号 · 密码",
+    },
+  }[role];
+  const cards = [
+    { role: "teacher", name: "教师端", desc: "工号登录 · 布置 · 台账", acc: "T2026001", pwd: "demo1234" },
+    { role: "student", name: "学生端", desc: "学号登录 · 提交 · 查分", acc: "20230304", pwd: "20230304" },
+    { role: "admin", name: "管理员", desc: "审核 · 账号 · 密码", acc: "A2026001", pwd: "admin888" },
+  ].map((c) => `
+    <button type="button" class="role-card ${c.role === role ? "on" : ""}" data-act="demo-fill" data-acc="${c.acc}" data-pwd="${c.pwd}" aria-label="填入${c.name}演示账号">
+      <span class="rc-t">${c.name}</span>
+      <span class="rc-d">${c.desc}</span>
+    </button>`).join("");
+
+  return `<div class="login-wrap">
+    <div class="login-hero">
+      <div class="lh-brand"><span class="lh-mark">作</span><span>课堂作业小助手 <span class="mono" style="font-size:11px;opacity:.5">/ V3.0</span></span></div>
+      <div class="lh-main">
+        <div class="lh-kicker">Course Assignment Register</div>
+        <h1 class="lh-title">把每一次<br><em>按时提交</em><br>都记在册上。</h1>
+        <div class="lh-rule"></div>
+        <p class="lh-desc">面向任课教师与在校学生的课堂作业管理台：布置、督促、提交、台账、计分，一条登记册走完。</p>
+        <div class="lh-facts">
+          <div class="lh-fact"><b>${SPEC.students.length}</b><span>示意学生</span></div>
+          <div class="lh-fact"><b>${SPEC.homeworks.length}</b><span>示意作业</span></div>
+          <div class="lh-fact"><b>3</b><span>角色 / 管理员·教师·学生</span></div>
+          <div class="lh-fact"><b>10 / 5 / −10</b><span>正常 / 补交 / 未交</span></div>
+        </div>
+      </div>
+      <div class="lh-foot">示意数据 · 全部姓名学号为虚构 · 不对应任何真实个人</div>
+    </div>
+    <div class="login-panel">
+      <div class="lp-top">
+        <span class="lp-stamp">2026–2027 · 第一学期</span>
+        <button class="link" data-act="guide">先看原型导览 →</button>
+      </div>
+
+      <h1 class="lp-head">登录工作台</h1>
+      <p class="lp-sub">选择身份后即可进入对应端，管理员、教师、学生三类角色共用同一份示意数据。</p>
+
+      <div class="role-tabs" aria-label="演示身份快捷入口">${cards}</div>
+
+      <div class="field login-account-field">
+        <label for="acc">${roleInfo.accountLabel}</label>
+        <div class="login-account-box">
+          <input class="input mono" id="acc" type="text" value="${esc(acc)}" placeholder="如 T2026001 / 20230304 / A2026001" autocomplete="off" data-act="login-account">
+          <span class="login-account-arrow" aria-hidden="true">⌄</span>
+        </div>
+        <div class="field-hint">统一账号（工号 / 学号） · 自动识别身份；${roleInfo.hint}</div>
+      </div>
+
+      <div class="field">
+        <label for="pwd">登录密码</label>
+        <input class="input" id="pwd" type="password" value="${esc(S.loginPassword)}" autocomplete="off" data-act="login-pwd">
+        <div class="field-hint">原型内本地校验；教师初始密码 demo1234，学生初始密码为学号，管理员演示密码 admin888。</div>
+      </div>
+
+      <button class="btn btn-primary btn-block login-submit" data-act="login">${roleInfo.button}</button>
+
+      <div class="lp-links">
+        <button class="link" data-act="go-register">还没有账号？教师注册 →</button>
+        <button class="link" data-act="demo-pending">用待审核工号体验（将被拦截）</button>
+      </div>
+
+      <div class="lp-links lp-links-secondary">
+        <button class="link" data-act="reset">重置为初始示例数据</button>
+        <span class="mono muted">DEMO / NO REAL DATA</span>
+      </div>
+
+      <div class="lp-note">本原型为产品设计参考稿，所有姓名、工号、学号、手机号、密码与分数均为虚构示意值，具体实施请结合学校教务与合规要求确认。</div>
+    </div>
+  </div>`;
+}
+
+function roleByAccount(acc) {
+  const a = String(acc || "").trim();
+  if (/^A\d+/i.test(a)) return "admin";
+  if (/^T\d+/i.test(a)) return "teacher";
+  if (/^\d+$/.test(a)) return "student";
+  return "teacher";
+}
+function renderLoginLegacy() {
+  const r = roleByAccount(S.loginAccount);
+  const roleName = r === "admin" ? "管理员" : r === "teacher" ? "教师" : "学生";
+  return `<div class="login-wrap">
+    <div class="login-hero">
+      <div class="lh-brand"><span class="lh-mark">作</span><span>课堂作业小助手 <span class="mono" style="font-size:11px;opacity:.5">/ V3.0</span></span></div>
+      <div class="lh-main">
+        <div class="lh-kicker">Course Assignment Register</div>
+        <h1 class="lh-title">把每一次<br><em>按时提交</em><br>都记在册上。</h1>
+        <div class="lh-rule"></div>
+        <p class="lh-desc">面向任课教师与在校学生的课堂作业管理台：布置、督促、提交、台账、计分，一条登记册走完。</p>
+        <div class="lh-facts">
+          <div class="lh-fact"><b>${SPEC.students.length}</b><span>示意学生</span></div>
+          <div class="lh-fact"><b>${SPEC.homeworks.length}</b><span>示意作业</span></div>
+          <div class="lh-fact"><b>3</b><span>角色 / 管理员·教师·学生</span></div>
+        <div class="lh-fact"><b>10 / 5 / −10</b><span>正常 / 补交 / 未交</span></div>
+        </div>
+      </div>
+      <div class="lh-foot">示意数据 · 全部姓名学号为虚构 · 不对应任何真实个人</div>
+    </div>
+    <div class="login-panel">
+      <div class="lp-top"><span class="lp-stamp">2026–2027 · 第一学期</span>
+        <button class="link" data-act="guide">先看原型导览 →</button></div>
+      <h2 class="lp-head">登录工作台</h2>
+      <p class="lp-sub">统一账号登录：只用账号一个字段，系统按账号自动识别身份。管理员用管理员工号、教师用教师工号、学生用学号。</p>
+      <div class="notice info" style="margin:0 0 18px;font-size:12px">账号规则：<b>A 开头</b>=管理员 · <b>T 开头</b>=教师工号 · <b>纯数字</b>=学生学号。无需选择身份。</div>
+      <div class="field"><label for="acc">账号（工号 / 学号）</label>
+        <input class="input mono" id="acc" type="text" value="${esc(S.loginAccount)}" placeholder="如 T2026001 / 20230304 / A2026001" autocomplete="off" data-act="login-account">
+        <div class="hint">当前识别身份：<b>${roleName}</b> · 演示：教师 T2026001、学生 20230304、管理员 A2026001</div></div>
+      <div class="field"><label for="pwd">登录密码</label>
+        <input class="input" id="pwd" type="password" value="${esc(S.loginPassword)}" autocomplete="off" data-act="login-pwd">
+        <div class="hint">原型内本地校验；教师初始密码=工号，学生缺省密码=学号，管理员演示密码 admin888。</div></div>
+      <button class="btn btn-primary btn-block login-submit" data-act="login">以${roleName}身份登录 →</button>
+      <div class="lp-links" style="margin-top:12px;flex-wrap:wrap">
+        <button class="link" data-act="demo-fill" data-acc="T2026001" data-pwd="demo1234">填教师</button>
+        <button class="link" data-act="demo-fill" data-acc="20230304" data-pwd="20230304">填学生</button>
+        <button class="link" data-act="demo-fill" data-acc="A2026001" data-pwd="admin888">填管理员</button>
+      </div>
+      <div class="lp-links"><button class="link" data-act="go-register">还没有账号？教师注册 →</button>
+        <button class="link" data-act="demo-pending">用待审核工号体验（将被拦截）</button></div>
+      <div class="lp-links"><button class="link" data-act="reset">重置为初始示例数据</button>
+        <span class="mono muted" style="font-size:11px">DEMO / NO REAL DATA</span></div>
+      <div class="lp-note">本原型为产品设计参考稿，所有姓名、工号、学号、手机号、密码与分数均为虚构示意值，具体实施请结合学校教务与合规要求确认。</div>
+    </div>
+  </div>`;
+}
+
+/* ---------------- 导览页（不依赖登录态） ---------------- */
+function renderGuide() {
+  const steps = [
+    ["统一账号登录", "管理员 A2026001、教师 T2026001、学生 20230304 均只用一个账号字段 + 密码登录，系统按账号自动识别身份，不再选择角色。"],
+    ["管理员 · 审核与短信", "注册审核批准/后台建号后自动弹出短信确认框（默认写明登录号=工号、初始密码=工号，可编辑，发送/取消）；台账「通知」也可编辑短信；短信记录可删除。"],
+    ["管理员 · 建号", "教师账号管理支持后台直接添加与批量导入（工号,姓名,手机号,密码）；学生密码管理可按课程重置密码。"],
+    ["教师 · 学期课程", "V3 新增「学期课程」模块（位于作业管理前），集中新增学期、课程、维护课程名单与保存前核对；作业设置页不再出现这四项。"],
+    ["教师 · 全局查询", "工作台/作业管理/学生名单/提交统计均可切换任意学期、课程与作业；工作台右上角四项图标快捷入口，不再显示快捷操作卡片。"],
+    ["教师 · 台账与统计", "本次作业台账查看已交/未交/补交与每人分数；统计支持单次作业与整门课程汇总，点击数字或图表下钻名单。"],
+    ["学生 · 提交闭环", "学生用学号登录 → 作业中心查找 → 点击上传区选择文档；关闭前可删除重交，关闭后提交按补交记录；个人中心可改密码与手机号。"],
+  ];
+  const tokens = [
+    ["纸底", "paper", "#F6F2E8"], ["墨黑", "ink", "#211F1A"], ["朱红强调", "accent", "#C2452D"],
+    ["墨绿·正常", "green", "#2C6A4B"], ["赭黄·补交", "ochre", "#B07A22"], ["朱红·未交", "red", "#C2452D"],
+  ];
+  return `<div style="position:relative;z-index:1">
+    <div class="guide-hero">
+      <div style="max-width:1160px;margin:0 auto">
+        <div class="page-kicker" style="color:#D9705A">Prototype Guide · V3.0</div>
+        <h1>课堂作业小助手<br>原型导览</h1>
+        <p>这是 V3.0 可直接点击演示的 PC 端网站原型。管理员、教师、学生三类角色共用同一份示意数据；所有导航、按钮、审核、筛选、统计项、上传与删除操作均可点击，结果实时反映到其他角色端。</p>
+        <div style="margin-top:24px;display:flex;gap:10px;flex-wrap:wrap">
+          <button class="btn btn-primary" data-act="guide-login" data-role="admin">以管理员身份开始 →</button>
+          <button class="btn" style="background:transparent;color:#F0EBDF;border-color:#6B655A" data-act="guide-login" data-role="teacher">以教师身份开始</button>
+          <button class="btn" style="background:transparent;color:#F0EBDF;border-color:#6B655A" data-act="guide-login" data-role="student">以学生身份开始</button>
+          <button class="btn btn-ghost" style="color:#F0EBDF" data-act="go-login">返回登录页</button>
+        </div>
+      </div>
+    </div>
+    <main class="content" style="max-width:1160px;margin:0 auto">
+      <div class="grid g-7-5">
+        <div class="card card-pad reveal"><div class="section-label">演示路线 / Walkthrough</div>
+          ${steps.map((s, i) => `<div class="step-row"><div class="sn">${String(i + 1).padStart(2, "0")}</div>
+            <div><h4>${esc(s[0])}</h4><p>${esc(s[1])}</p></div></div>`).join("")}
+        </div>
+        <div class="reveal">
+          <div class="card card-pad" style="margin-bottom:16px"><div class="section-label">设计定调 / Direction</div>
+            <p style="font-family:var(--f-serif);font-size:16px;margin:0 0 10px">${esc(SPEC.design.direction)}</p>
+            <p class="muted" style="font-size:13px;margin:0 0 16px">${esc(SPEC.design.memoryPoint)}</p>
+            <div style="font-size:12px;line-height:2;color:var(--ink-soft)">
+              展示字：${esc(SPEC.design.displayFont)}<br>正文字：${esc(SPEC.design.bodyFont)}<br>等宽数字：${esc(SPEC.design.monoFont)}</div>
+            <div style="margin-top:16px">${tokens.map((t) => `<div class="token-swatch"><span class="sw" style="background:${t[2]}"></span><span>${t[0]}</span><code>${t[2]}</code></div>`).join("")}</div>
+          </div>
+          <div class="card card-pad"><div class="section-label">示意数据 / Sample Data</div>
+            <div style="font-size:13px;line-height:2">
+              本次作业：<b>HW-03 第3章 能量守恒 课堂作业</b>（手动关闭）<br>
+              正常提交 <b class="mono" style="color:var(--green)">${SPEC.stats.onTime} 人 × 10 分</b> ·
+              补交 <b class="mono" style="color:var(--ochre)">${SPEC.stats.late} 人 × 5 分</b> ·
+              未交 <b class="mono" style="color:var(--red)">${SPEC.stats.missing} 人 × −10 分</b><br>
+              分数合计：<b class="mono">${SPEC.stats.scoreSum} 分</b> ·
+              作业状态覆盖：未开始 / 进行中 / 手动关闭 / 自动关闭
+            </div>
+            <div class="notice info" style="margin:16px 0 0">全部姓名、学号、班级、成绩均为虚构示意数据，不对应任何真实个人；仅用于原型演示。</div>
+          </div>
+        </div>
+      </div>
+      <div class="card card-pad reveal" style="margin-top:24px"><div class="section-label">页面清单 / Screens（与 Figma 画板一一对应）</div>
+        <div class="table-wrap"><table class="reg"><thead><tr><th>#</th><th>页面</th><th>角色</th><th>用途</th><th>直达</th></tr></thead><tbody>
+          ${SPEC.pages.map((p, i) => `<tr><td class="idx">${String(i + 1).padStart(2, "0")}</td><td><b>${esc(p.title)}</b></td>
+            <td>${p.role === "teacher" ? "教师" : p.role === "student" ? "学生" : p.role === "admin" ? "管理员" : "公共"}</td><td class="muted">${esc(p.nav)}</td>
+            <td><button class="btn btn-sm" data-act="guide-goto" data-page="${p.id}">进入</button></td></tr>`).join("")}
+        </tbody></table></div>
+      </div>
+      <div class="card card-pad reveal" style="margin-top:24px"><div class="section-label">Figma 交付说明</div>
+        <p style="font-size:13px;color:var(--ink-soft)">Figma 的 <code class="mono">.fig</code> 为专有二进制格式，第三方程序无法直接写出。本原型随附：① 逐页矢量 SVG 画板（可直接拖入 Figma，图层可编辑）；② Figma 插件（运行后一键生成全部画板、图层、组件与原型连线）；③ 原型规格与导入指南。详见交付目录 <code class="mono">figma-v2/</code>。</p>
+      </div>
+    </main>
+  </div>`;
+}
+
+/* ---------------- 应用外壳 ---------------- */
+const NAV = {
+  admin: [
+    ["a-dash", "管理员总览", "admin"], ["a-requests", "注册审核", "approve"],
+    ["a-teachers", "教师账号管理", "user"], ["a-passwords", "学生密码管理", "key"], ["a-sms", "短信通知记录", "phone"],
+  ],
+  teacher: [
+    ["t-dash", "工作台", "dash"], ["t-termcourse", "学期课程", "setup"], ["t-works", "作业管理", "works"],
+    ["t-setup", "作业设置", "setup"], ["t-roster", "学生名单", "roster"], ["t-ledger", "本次作业台账", "ledger"], ["t-stats", "提交统计", "stats"],
+  ],
+  student: [["s-home", "作业中心", "home"], ["s-grades", "我的成绩", "grades"], ["s-profile", "个人中心", "user"]],
+};
+function roleNameOf(r) { return r === "admin" ? "管理员" : r === "teacher" ? "教师" : "学生"; }
+function sidebar(active) {
+  const items = (NAV[S.role] || []).map(([id, label, ico]) =>
+    `<button class="sb-item ${active === id || (active === "t-list" && id === "t-stats") ? "on" : ""}" data-act="nav" data-page="${id}">${ICONS[ico]}<span>${label}</span>${id === "t-ledger" ? `<span class="badge">${statsOf(DB.focusWorkId).missing}</span>` : ""}${id === "a-requests" ? `<span class="badge">${DB.teachers.filter((t) => t.status === "pending").length}</span>` : ""}</button>`).join("");
+  const pending = DB.teachers.filter((t) => t.status === "pending").length;
+  return `<aside class="sidebar">
+    <div class="sb-brand"><span class="sb-mark">课</span><div><div class="sb-name">课堂作业小助手</div><div class="sb-ver">V3.0 · PROTOTYPE</div></div></div>
+    <div class="sb-group">${S.role === "admin" ? "管理后台" : S.role === "teacher" ? "教师工作台" : "学生空间"}</div>
+    <nav class="sb-nav">${items}</nav>
+    <div class="sb-group" style="padding-bottom:8px">通用</div>
+    <nav class="sb-nav">
+      ${S.role === "admin"
+        ? `<button class="sb-item ${active === "a-dash" ? "on" : ""}" data-act="nav" data-page="a-dash">${ICONS.admin}<span>管理员总览</span></button>`
+        : `<button class="sb-item ${active === "t-profile" ? "on" : ""}" data-act="nav" data-page="t-profile">${ICONS.user}<span>个人中心</span></button>`}
+      <button class="sb-item" data-act="guide">${ICONS.guide}<span>原型导览</span></button>
+      <button class="sb-item" data-act="reset">${ICONS.back}<span>重置示例数据</span></button>
+      <button class="sb-item" data-act="logout">${ICONS.logout}<span>退出登录</span></button></nav>
+    <div class="sb-foot"><div class="sb-user"><span class="sb-avatar">${esc((S.user.name || "—").slice(0, 1))}</span>
+      <div><b>${esc(S.user.name)}</b><span>${roleNameOf(S.role)} · ${esc(S.user.account || S.user.no || "")}</span></div></div>
+      ${pending && S.role === "admin" ? `<div style="font-size:11px;color:#D9705A;padding:8px 0 0">${pending} 条教师注册待审核</div>` : ""}</div>
+  </aside>`;
+}
+function topbar() {
+  const p = SPEC.pages.find((x) => x.id === S.page);
+  return `<header class="topbar">
+    <div class="crumb"><span>${roleNameOf(S.role)}工作台</span><span class="sep">/</span><b>${esc(p ? p.title : "—")}</b></div>
+    <div class="top-spacer"></div>
+    <div class="clock-switch" title="切换演示时钟以触发到时自动关闭">
+      <span class="mono muted" style="font-size:11px;padding:0 6px">${ICONS.clock}</span>
+      <button class="${S.clock === "now" ? "on" : ""}" data-act="clock" data-c="now">当前 ${CLOCKS.now.slice(5, 10)}</button>
+      <button class="${S.clock === "after" ? "on" : ""}" data-act="clock" data-c="after">截止后 ${CLOCKS.after.slice(5, 10)}</button>
+    </div>
+    <div class="top-chip">${esc(term(S.filters.term).label)} · ${esc(course(S.filters.course).name)}</div>
+    <button class="btn btn-sm btn-ghost" data-act="nav" data-page="${S.role === "admin" ? "a-dash" : S.role === "teacher" ? "t-profile" : "s-profile"}">${ICONS.user} 个人中心</button>
+    <button class="btn btn-sm btn-ghost" data-act="logout">退出</button>
+  </header>`;
+}
+function renderShell(inner, active) {
+  return `<div class="app-shell">${sidebar(active)}<div class="main">${topbar()}<main class="content">${inner}</main></div></div>`;
+}
+
+/* ---------------- 教师端：工作台（V2 全局查询 + 右上角快捷操作行） ---------------- */
+function renderTDash() {
+  const hws = homeworksOf(S.filters.term, S.filters.course);
+  const single = hws.find((h) => h.id === S.filters.hw);
+  const f = single || (hws[0] || DB.homeworks[0]);
+  const st = statsOf(f.id);
+  const agg = hws.reduce((a, h) => {
+    const s = statsOf(h.id);
+    return { hws: a.hws + 1, closed: a.closed + (isClosed(h) ? 1 : 0), onTime: a.onTime + s.onTime, late: a.late + s.late, missing: a.missing + s.missing, score: a.score + s.scoreSum };
+  }, { hws: 0, closed: 0, onTime: 0, late: 0, missing: 0, score: 0 });
+  const titleDesc = `${term(S.filters.term).label} · ${course(S.filters.course).name} · ${single ? "当前作业 " + f.name : "全部 " + hws.length + " 个课堂作业汇总"}`;
+  return `
+  ${pageHead("TEACHER / 工作台", "教学工作台", titleDesc, quickActions())}
+  ${scopeBar(`<span class="chip">共 <b>${hws.length}</b> 个作业 · 已关闭 <b>${agg.closed}</b> 个</span>`)}
+  <div class="notice ${isClosed(f) ? "warn" : "info"}"><b>${single ? "当前作业" : "汇总口径"}：${esc(single ? f.name : "该学期该课程全部课堂作业")}</b> ·
+    ${single ? `${hwStamp(f, true)} · 开放 ${esc(f.openAt)} → 关闭 ${esc(f.closeAt)} · 分值 正常 +${f.scoreOnTime} / 补交 +${f.scoreLate} / 未交 ${f.scoreMissing}`
+      : `作业数 ${agg.hws} · 已关闭 ${agg.closed} · 正常提交合计 ${agg.onTime} 人次 · 补交 ${agg.late} 人次 · 未交 ${agg.missing} 人次 · 分数合计 ${agg.score}`}</div>
+  <div class="grid g4" style="margin-bottom:24px">
+    ${single
+      ? `${kpi("应交人数", st.total, "以该课程/本次名单为分母", "var(--ink)", "ALL", "stat-click", 'data-f="all"')}
+         ${kpi("已交（正常）", st.onTime, `占比 ${st.onTimePct}% · 每人 +${f.scoreOnTime} 分`, "var(--green)", "OK", "stat-click", 'data-f="on_time"')}
+         ${kpi("补交", st.late, `占比 ${st.latePct}% · 每人 +${f.scoreLate} 分`, "var(--ochre)", "LATE", "stat-click", 'data-f="late"')}
+         ${kpi("未交", st.missing, `占比 ${st.missingPct}% · 每人 ${f.scoreMissing} 分`, "var(--red)", "MISS", "stat-click", 'data-f="missing"')}`
+      : `${kpi("作业总数", agg.hws, "该学期该课程全部作业", "var(--ink)", "ALL")}
+         ${kpi("正常提交", agg.onTime, "按人次合计", "var(--green)", "OK")}
+         ${kpi("补交", agg.late, "按人次合计", "var(--ochre)", "LATE")}
+         ${kpi("未交", agg.missing, "按人次合计", "var(--red)", "MISS")}`}
+  </div>
+  <div class="grid g-7-5">
+    <div class="card reveal"><div class="card-head"><h3>${single ? "本次作业 · 提交明细" : "全部课堂作业一览"}</h3>
+      <span class="sub">${single ? f.id + " · 分数合计 " + st.scoreSum + " 分" : "可按作业进入台账"}</span></div>
+      ${single ? `
+      <div class="table-wrap"><table class="reg"><thead><tr><th>#</th><th>姓名</th><th>学号</th><th>班级</th><th>提交状态</th><th>提交时间</th><th class="right">得分</th></tr></thead><tbody>
+      ${rosterOf(f.id).slice(0, 6).map((s, i) => {
+        const stt = stateOf(f.id, s.id), v = scoreOf(stt, f);
+        return `<tr><td class="idx">${String(i + 1).padStart(2, "0")}</td><td><b>${esc(s.name)}</b></td>
+          <td class="num">${esc(s.no)}</td><td>${esc(s.cls)}</td><td>${stamp(stt, true)}</td>
+          <td class="num muted">${esc((recOf(f.id, s.id) || {}).at || "—")}</td>
+          <td class="right"><span class="score ${scoreClass(v)}">${scoreText(v)}</span></td></tr>`;
+      }).join("")}
+      </tbody></table></div>
+      <div style="padding:12px 20px;border-top:1px solid var(--line)"><button class="link" data-act="nav" data-page="t-ledger">查看全部 ${st.total} 名学生的台账 →</button></div>`
+      : `<div class="table-wrap"><table class="reg"><thead><tr><th>#</th><th>作业名称</th><th>状态</th><th>应交</th><th>已交</th><th>未交</th><th class="right">分数合计</th></tr></thead><tbody>
+         ${hws.map((h, i) => { const s = statsOf(h.id); return `<tr><td class="idx">${String(i + 1).padStart(2, "0")}</td>
+           <td><b>${esc(h.name)}</b><div class="mono muted" style="font-size:11px">${esc(h.id)}</div></td>
+           <td>${hwStamp(h, true)}</td><td class="num">${s.total}</td><td class="num">${s.submitted}</td><td class="num">${s.missing + s.notSubmitted}</td>
+           <td class="right"><span class="score ${scoreClass(s.scoreSum)}">${scoreText(s.scoreSum)}</span></td></tr>`; }).join("")}
+         </tbody></table></div>`}
+    </div>
+    <div class="reveal">
+      <div class="card"><div class="card-head"><h3>该课程作业</h3><span class="sub">共 ${hws.length} 个</span></div>
+        ${hws.slice(0, 6).map((h) => `<div class="work-row" data-act="scope-hw" data-id="${h.id}">
+          <div class="w-seq">${String(h.seq).padStart(2, "0")}</div>
+          <div><div class="w-name">${esc(h.name)}</div><div class="w-meta">${esc(h.id)} · 截止 ${esc(h.closeAt)}</div></div>
+          <div>${hwStamp(h, true)}</div></div>`).join("")}
+      </div>
+    </div>
+  </div>`;
+}
+
+/* ---------------- 教师端：作业管理 ---------------- */
+function renderTWorks() {
+  const list = homeworksOf(S.filters.term, S.filters.course);
+  return `
+  ${pageHead("TEACHER / 作业管理", "课堂作业列表", "可选任意学期、任意课程、任意一次课堂作业；支持手动关闭与到时自动关闭",
+    `<button class="btn" data-act="export" data-what="作业列表">${ICONS.download} 导出列表</button>
+     <button class="btn btn-primary" data-act="open-setup" data-id="new">${ICONS.plus} 新建作业</button>`)}
+  ${scopeBar(`<span class="chip">共 <b>${list.length}</b> 个作业</span>`)}
+  <div class="card reveal">
+    <div class="card-head"><h3>${esc(term(S.filters.term).label)} · ${esc(course(S.filters.course).name)}</h3>
+      <span class="sub">共 ${list.length} 个作业 · 当前演示时钟 ${esc(nowStr())}</span></div>
+    ${list.map((h) => {
+      const st = effStatus(h), closed = isClosed(h), s = statsOf(h.id);
+      return `<div class="work-row ${h.id === DB.focusWorkId ? "is-focus" : ""}">
+        <div class="w-seq">${String(h.seq).padStart(2, "0")}</div>
+        <div data-act="open-work" data-id="${h.id}" style="cursor:pointer">
+          <div class="w-name">${esc(h.name)} ${h.id === DB.focusWorkId ? '<span class="mono muted" style="font-size:11px">· 本次作业</span>' : ""}</div>
+          <div class="w-meta">${esc(h.id)} · 开放 ${esc(h.openAt)} · 关闭 ${esc(h.closeAt)}
+            ${h.closedAt ? ` · 实际关闭 ${esc(h.closedAt)}` : ""} · 已交 ${s.submitted}/${s.total}</div>
+        </div>
+        <div class="w-actions">${hwStamp(h, true)}
+          <button class="btn btn-sm" data-act="open-setup" data-id="${h.id}">配置</button>
+          ${!closed ? `<button class="btn btn-sm btn-danger" data-act="close-work" data-id="${h.id}" data-mode="manual">手动关闭</button>` : ""}
+          ${st === "open" ? `<button class="btn btn-sm" data-act="close-work" data-id="${h.id}" data-mode="auto">模拟到时关闭</button>` : ""}
+          <button class="btn btn-sm" data-act="set-focus" data-id="${h.id}">${h.id === DB.focusWorkId ? "当前" : "设为本次"}</button>
+        </div></div>`;
+    }).join("")}
+  </div>
+  <div class="notice info" style="margin-top:20px"><b>关闭规则：</b>到关闭时间，系统自动将作业置为「已关闭·自动」；教师也可在截止前手动关闭，置为「已关闭·手动」。两种方式均保留关闭时间与操作留痕；关闭后学生仍可提交，但一律按「补交」记录并计补交分，且不允许删除或重交。</div>`;
+}
+
+/* ---------------- 教师端：作业设置 ---------------- */
+function renderTSetup() {
+  if (!S.setupDraft) {
+    const h = S.setupId === "new" ? null : hw(S.setupId);
+    S.setupDraft = h ? clone(h) : {
+      id: "HW-NEW", seq: DB.homeworks.filter((x) => x.courseId === S.filters.course).length + 1,
+      name: "", courseId: S.filters.course, termId: S.filters.term,
+      openAt: "2026-11-18 08:00", closeAt: "2026-11-25 23:59",
+      scoreOnTime: 10, scoreLate: 5, scoreMissing: -10,
+      status: "open", closeMode: null, closedAt: null, allowLate: true,
+      rosterMode: "course", _isNew: true,
+    };
+    if (h) S.setupDraft.rosterMode = DB.homeworkRosters[h.id] && DB.homeworkRosters[h.id].length ? "single" : "course";
+  }
+  const d = S.setupDraft;
+  const termOpts = DB.terms.map((t) => `<option value="${t.id}" ${d.termId === t.id ? "selected" : ""}>${esc(t.label)}</option>`).join("");
+  const courseOpts = courseOfTerm(d.termId).map((c) => `<option value="${c.id}" ${d.courseId === c.id ? "selected" : ""}>${esc(c.name)}（${esc(c.code)}）</option>`).join("");
+  const courseRoster = courseStudents(d.courseId);
+  const rosterCount = d.rosterMode === "single"
+    ? ((DB.homeworkRosters[d.id] || courseRoster.map((s) => s.id)).length)
+    : courseRoster.length;
+  return `
+  ${pageHead("TEACHER / 作业设置", d._isNew ? "新建课堂作业" : "配置课堂作业",
+    "选择学期课程、设置作业名称与分值、开放与关闭时间；学期/课程/课程名单的新增与维护请到「学期课程」模块",
+    `<button class="btn" data-act="nav" data-page="t-termcourse">${ICONS.setup} 前往学期课程</button>
+     <button class="btn" data-act="nav" data-page="t-works">取消</button>
+     <button class="btn btn-primary" data-act="save-setup">保存设置</button>`)}
+  <div class="grid g-7-5">
+    <div class="reveal">
+      <div class="card card-pad" style="margin-bottom:16px"><div class="section-label">01 / 基本信息</div>
+        <div class="form-grid">
+          <div class="field"><label>学期</label><select class="select" data-act="setup-field" data-k="termId">${termOpts}</select></div>
+          <div class="field"><label>课程名称</label><select class="select" data-act="setup-field" data-k="courseId">${courseOpts}</select></div>
+          <div class="field full"><label>课堂作业名称</label>
+            <input class="input" data-act="setup-field" data-k="name" value="${esc(d.name)}" placeholder="如：第3章 能量守恒 课堂作业"></div>
+        </div></div>
+      <div class="card card-pad" style="margin-bottom:16px"><div class="section-label">02 / 学生名单来源</div>
+        <div class="form-note">名单为本次作业的计分分母。默认使用所选课程的名单；如本次作业有特殊安排，可切换为单独名单。</div>
+        <div class="roster-mode">
+          <button class="rm-btn ${d.rosterMode === "course" ? "on" : ""}" data-act="roster-mode" data-m="course">
+            <b>${ICONS.book} 使用课程名单</b><span>${esc(course(d.courseId).name)} · ${courseRoster.length} 人（默认）</span></button>
+          <button class="rm-btn ${d.rosterMode === "single" ? "on" : ""}" data-act="roster-mode" data-m="single">
+            <b>${ICONS.roster} 本次作业单独名单</b><span>${d.rosterMode === "single" ? "已复制课程名单，可到名单页调整" : "可在名单页单独上传/增删"}</span></button>
+        </div>
+        <p class="muted" style="font-size:12px;margin:12px 0 0">当前口径：<b class="mono">${rosterCount}</b> 人 ·
+          <button class="link" data-act="goto-roster" data-course="${esc(d.courseId)}">前往名单管理 →</button></p>
+      </div>
+      <div class="card card-pad" style="margin-bottom:16px"><div class="section-label">03 / 分值设置（示例：10 / 5 / −10）</div>
+        <div class="form-note">分值按「人」计：正常提交 +${d.scoreOnTime} 分，关闭后补交 +${d.scoreLate} 分，截止仍未交 ${d.scoreMissing} 分。台账与统计同源计算。</div>
+        <div class="form-grid">
+          <div class="field"><label>正常提交分数</label><input class="input mono" type="number" data-act="setup-field" data-k="scoreOnTime" value="${d.scoreOnTime}"></div>
+          <div class="field"><label>补交分数</label><input class="input mono" type="number" data-act="setup-field" data-k="scoreLate" value="${d.scoreLate}"></div>
+          <div class="field full"><label>未提交扣分</label><input class="input mono" type="number" data-act="setup-field" data-k="scoreMissing" value="${d.scoreMissing}"></div>
+        </div></div>
+      <div class="card card-pad"><div class="section-label">04 / 开放与关闭</div>
+        <div class="form-grid">
+          <div class="field"><label>开放时间</label><input class="input mono" type="datetime-local" data-act="setup-field" data-k="openAt" value="${esc(dt(d.openAt))}"></div>
+          <div class="field"><label>关闭时间（到时自动关闭）</label><input class="input mono" type="datetime-local" data-act="setup-field" data-k="closeAt" value="${esc(dt(d.closeAt))}"></div>
+        </div>
+        <div class="switch-row"><div><b style="font-weight:500">允许关闭后补交</b><div class="muted" style="font-size:12px">关闭后学生提交一律记为补交，计补交分</div></div>
+          <button class="switch ${d.allowLate ? "on" : ""}" data-act="toggle-late" aria-label="允许补交"></button></div>
+        <div class="switch-row"><div><b style="font-weight:500">到时自动关闭</b><div class="muted" style="font-size:12px">到达关闭时间系统自动置为「已关闭·自动」</div></div>
+          <button class="switch on" data-act="noop" aria-label="自动关闭始终启用"></button></div>
+        <div style="margin-top:16px;display:flex;gap:8px;flex-wrap:wrap;align-items:center">
+          <span class="muted" style="font-size:12px">手动干预：</span>
+          ${isClosed(d) ? `<span class="stamp s-${effStatus(d)} mini">${esc(statusLabel(effStatus(d)))}</span>` : `<button class="btn btn-sm btn-danger" data-act="close-setup">立即手动关闭此作业</button>`}
+        </div>
+      </div>
+    </div>
+    <div class="reveal">
+      <div class="card card-pad"><div class="section-label">学期 / 课程 / 名单配置入口</div>
+        <p class="muted" style="font-size:12px;line-height:1.9;margin:0 0 12px">按第三次修改建议，「新增学期」「新增课程」「课程名单（一门课一份）」「保存前核对」四项已统一迁移到「学期课程」模块，本页面不再出现。</p>
+        <button class="btn btn-primary btn-block" data-act="nav" data-page="t-termcourse">${ICONS.setup} 前往学期课程模块 →</button>
+      </div>
+    </div>
+  </div>`;
+}
+
+/* ---------------- 教师端：学期课程（V3 新增模块，承接四项配置） ---------------- */
+function renderTermCourse() {
+  const tcTerm = S.tcTerm || S.filters.term;
+  const courses = courseOfTerm(tcTerm);
+  const tcCourse = S.tcCourse || (courses[0] || {}).id || "C01";
+  const roster = courseStudents(tcCourse);
+  return `
+  ${pageHead("TEACHER / 学期课程", "学期课程", "集中维护学期、课程与「一门课一份」的学生名单；新建课堂作业时直接引用",
+    `<button class="btn" data-act="nav" data-page="t-setup">${ICONS.back} 返回作业设置</button>
+     <button class="btn btn-primary" data-act="tc-save">${ICONS.approve} 保存前核对</button>`)}
+  <div class="grid g-7-5">
+    <div class="reveal">
+      <div class="card card-pad" style="margin-bottom:16px"><div class="section-label">01 / 新增学期</div>
+        <div class="field"><label>学期名称</label>
+          <div style="display:flex;gap:8px"><input class="input" data-act="term-field" value="${esc(S.termDraft)}" placeholder="如：2027-2028-1">
+          <button class="btn btn-sm btn-primary" data-act="term-add">${ICONS.plus} 添加</button></div></div>
+        <div class="muted" style="font-size:12px;line-height:2"><b>已有学期：</b>${DB.terms.map((t) => esc(t.label)).join("、")}</div>
+      </div>
+      <div class="card card-pad" style="margin-bottom:16px"><div class="section-label">02 / 新增课程</div>
+        <div class="field"><label>归属学期</label>
+          <select class="select" data-act="tc-scope" data-k="term">${DB.terms.map((t) => `<option value="${t.id}" ${tcTerm === t.id ? "selected" : ""}>${esc(t.label)}</option>`).join("")}</select></div>
+        <div class="field"><label>课程名称 / 代码</label>
+          <div style="display:flex;gap:8px"><input class="input" data-act="course-field" data-k="name" value="${esc(S.courseDraft.name)}" placeholder="课程名称">
+          <input class="input" data-act="course-field" data-k="code" value="${esc(S.courseDraft.code)}" placeholder="代码" style="max-width:110px">
+          <button class="btn btn-sm btn-primary" data-act="course-add">${ICONS.plus}</button></div></div>
+        <div class="muted" style="font-size:12px;line-height:2"><b>本学期课程：</b>${courses.map((c) => esc(c.name)).join("、") || "（暂无）"}</div>
+      </div>
+      <div class="card card-pad"><div class="section-label">03 / 课程名单（一门课一份）</div>
+        <p class="muted" style="font-size:12px;margin:0 0 12px">名单按课程管理，不存在没有课程的学生名单。每次课堂作业默认使用该课程名单。</p>
+        <div class="filter-bar" style="margin-bottom:12px">
+          <label class="muted" style="font-size:12px">选择课程</label>
+          <select class="select" data-act="tc-scope" data-k="course">${courses.map((c) => `<option value="${c.id}" ${tcCourse === c.id ? "selected" : ""}>${esc(c.name)}（${esc(c.code)}）</option>`).join("")}</select>
+        </div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px">
+          <label class="btn btn-sm" for="tc-roster-file">${ICONS.upload} 上传名单</label>
+          <input id="tc-roster-file" type="file" accept=".csv,.txt,.tsv" style="display:none" data-act="roster-file">
+          <button class="btn btn-sm" data-act="goto-roster" data-course="${esc(tcCourse)}">${ICONS.roster} 名单管理</button>
+          <button class="btn btn-sm" data-act="goto-admin-pwd">${ICONS.key} 管理员重置学生密码</button>
+        </div>
+        <div class="table-wrap" style="max-height:260px;overflow:auto"><table class="reg"><thead><tr><th>#</th><th>姓名</th><th>学号</th><th>班级</th></tr></thead><tbody>
+          ${roster.slice(0, 12).map((s, i) => `<tr><td class="idx">${String(i + 1).padStart(2, "0")}</td><td>${esc(s.name)}</td><td class="num">${esc(s.no)}</td><td>${esc(s.cls)}</td></tr>`).join("") || `<tr><td colspan="4" class="empty">该课程暂无名单，请上传或到名单管理添加</td></tr>`}
+        </tbody></table></div>
+      </div>
+    </div>
+    <div class="reveal">
+      <div class="card card-pad" style="margin-bottom:16px"><div class="section-label">04 / 保存前核对</div>
+        <div style="font-size:13px;line-height:2.1">
+          <div>学期数：<b class="mono">${DB.terms.length}</b> 个</div>
+          <div>本学期课程：<b>${esc(term(tcTerm).label)}</b> · ${courses.length} 门</div>
+          <div>当前课程：<b>${esc(course(tcCourse).name)}</b>（${esc(course(tcCourse).code)}）</div>
+          <div>课程名单：<span class="mono">${roster.length}</span> 人</div>
+        </div>
+        <button class="btn btn-primary btn-block" style="margin-top:16px" data-act="tc-save">${ICONS.approve} 核对并保存</button>
+      </div>
+      <div class="card card-pad"><div class="section-label">配置说明</div>
+        <div class="muted" style="font-size:12px;line-height:2">
+          · 「新增学期 / 新增课程 / 课程名单 / 保存前核对」四项已从作业设置页迁入本模块。<br>
+          · 一门课程对应一份名单；单次作业如需特殊名单，可在作业设置页切换为单独名单。<br>
+          · 保存后到作业设置页新建课堂作业，即可直接引用上述学期与课程。
+        </div>
+      </div>
+    </div>
+  </div>`;
+}
+
+/* ---------------- 教师端：学生名单（按课程管理） ---------------- */
+function currentRosterIds() {
+  return S.rosterHw && DB.homeworkRosters[S.rosterHw]
+    ? DB.homeworkRosters[S.rosterHw]
+    : (DB.courseRosters[S.rosterCourse] || []);
+}
+function renderTRoster() {
+  const ids = currentRosterIds();
+  const rows = ids.map(stu).filter(Boolean);
+  const isSingle = !!(S.rosterHw && DB.homeworkRosters[S.rosterHw]);
+  const f = hw(S.rosterHw) || focusHW();
+  return `
+  ${pageHead("TEACHER / 学生名单", isSingle ? `单独名单 · ${f.name}` : "课程学生名单",
+    "名单按课程管理：一门课程对应一份名单；单次作业可另存单独名单。不存在没有课程的学生名单。",
+    `<button class="btn" data-act="export" data-what="课程名单">${ICONS.download} 导出名单</button>
+     <button class="btn" data-act="goto-admin-pwd">${ICONS.key} 管理员重置密码</button>`)}
+  <div class="filter-bar reveal">
+    <label class="muted" style="font-size:12px">学期</label>
+    <select class="select" data-act="roster-scope" data-k="term">${DB.terms.map((t) => `<option value="${t.id}" ${S.filters.term === t.id ? "selected" : ""}>${esc(t.label)}</option>`).join("")}</select>
+    <label class="muted" style="font-size:12px">课程</label>
+    <select class="select" data-act="roster-scope" data-k="course">${courseOfTerm(S.filters.term).map((c) => `<option value="${c.id}" ${S.rosterCourse === c.id ? "selected" : ""}>${esc(c.name)}（${esc(c.code)}）</option>`).join("")}</select>
+    <label class="muted" style="font-size:12px">名单类型</label>
+    <select class="select" data-act="roster-scope" data-k="hw">
+      <option value="" ${!S.rosterHw ? "selected" : ""}>课程名单（默认）</option>
+      ${homeworksOf(S.filters.term, S.rosterCourse).map((h) => `<option value="${h.id}" ${S.rosterHw === h.id ? "selected" : ""}>单次：${esc(h.name)}</option>`).join("")}
+    </select>
+    <span class="spacer"></span><span class="chip">${esc(course(S.rosterCourse).name)} · <b>${rows.length}</b> 人</span>
+  </div>
+  <div class="notice info">${isSingle
+    ? `当前维护「${esc(f.name)}」的单独名单，仅影响该作业的计分分母；课程名单仍为 ${courseStudents(S.rosterCourse).length} 人。`
+    : `当前维护「${esc(course(S.rosterCourse).name)}」课程名单，共 ${rows.length} 人。该课程下所有作业默认继承此名单。`}</div>
+  <div class="grid g-5-7">
+    <div class="card card-pad reveal"><div class="section-label">添加学生</div>
+      <div class="field"><label>姓名</label><input class="input" data-act="roster-field" data-k="name" value="${esc(S.rosterDraft.name)}" placeholder="如：宋书言"></div>
+      <div class="field"><label>学号</label><input class="input mono" data-act="roster-field" data-k="no" value="${esc(S.rosterDraft.no)}" placeholder="如：20230305"></div>
+      <div class="field"><label>班级</label><input class="input" data-act="roster-field" data-k="cls" value="${esc(S.rosterDraft.cls)}" placeholder="如：智能2303"></div>
+      <button class="btn btn-primary btn-block" data-act="roster-add">${ICONS.plus} 添加到本名单</button>
+      <div style="margin:20px 0 12px;border-top:1px dashed var(--line-strong);padding-top:16px"><div class="section-label">或上传名单文件</div>
+        <label class="upload-zone" for="roster-file" style="display:block;padding:24px">
+          <div class="uz-ico">↑</div><div class="uz-t">点击选择 .csv / .txt 名单</div>
+          <div class="uz-d">每行：姓名,学号,班级（自动跳过表头）</div></label>
+        <input id="roster-file" type="file" accept=".csv,.txt,.tsv" style="display:none" data-act="roster-file">
+        <div class="hint muted" style="font-size:11px;margin-top:8px">原型演示：仅解析文本内容，不上传至服务器。</div>
+      </div>
+    </div>
+    <div class="card reveal"><div class="card-head"><h3>${isSingle ? "单独名单" : "课程名单"}</h3>
+      <span class="sub">共 ${rows.length} 人 · 计分分母以本名单为准</span></div>
+      <div class="table-wrap" style="max-height:640px;overflow:auto"><table class="reg"><thead><tr><th>#</th><th>姓名</th><th>学号</th><th>班级</th><th>登录密码</th><th class="right">操作</th></tr></thead><tbody>
+        ${rows.map((s, i) => {
+          const p = (DB.studentPasswords[s.id] || {}).current || s.no;
+          return `<tr><td class="idx">${String(i + 1).padStart(2, "0")}</td><td><b>${esc(s.name)}</b></td>
+            <td class="num">${esc(s.no)}</td><td>${esc(s.cls)}</td><td class="num muted">${maskPwd(p)}</td>
+            <td class="right"><button class="btn btn-sm btn-danger" data-act="roster-del" data-id="${s.id}">移出名单</button></td></tr>`;
+        }).join("")}
+      </tbody></table></div>
+    </div>
+  </div>`;
+}
+
+/* ---------------- 教师端：本次作业台账 ---------------- */
+function renderTLedger() {
+  const f = focusHW(), st = statsOf(f.id);
+  const tabMap = { all: "全部", on_time: "正常提交", late: "补交", missing: "未交", submitted: "已交（含补交）" };
+  const rows = listByState(f.id, S.ledgerTab);
+  return `
+  ${pageHead("TEACHER / 本次作业台账", "本次作业台账", `${f.name} · 共 ${st.total} 人 · 分数合计 ${st.scoreSum} 分`,
+    `<button class="btn" data-act="export" data-what="台账">${ICONS.download} 导出台账</button>
+     <button class="btn btn-primary" data-act="nav" data-page="t-stats">${ICONS.stats} 查看统计图表</button>`)}
+  <div class="notice ${isClosed(f) ? "warn" : "info"}">${hwStamp(f, true)} · 开放 ${esc(f.openAt)} → 关闭 ${esc(f.closeAt)}
+    ${f.closedAt ? ` · 实际关闭 ${esc(f.closedAt)}（${f.closeMode === "manual" ? "教师手动" : "到时自动"}）` : ""}
+    · 分值口径：正常 +${f.scoreOnTime} / 补交 +${f.scoreLate} / 未交 ${f.scoreMissing}</div>
+  <div class="grid g4" style="margin-bottom:24px">
+    ${kpi("正常提交", st.onTime, `占比 ${st.onTimePct}% · +${f.scoreOnTime} 分/人`, "var(--green)", "OK", "stat-click", 'data-f="on_time"')}
+    ${kpi("补交", st.late, `占比 ${st.latePct}% · +${f.scoreLate} 分/人`, "var(--ochre)", "LATE", "stat-click", 'data-f="late"')}
+    ${kpi("未交", st.missing, `占比 ${st.missingPct}% · ${f.scoreMissing} 分/人`, "var(--red)", "MISS", "stat-click", 'data-f="missing"')}
+    ${kpi("已交合计", st.submitted, `已交率 ${st.submittedPct}%（含补交）`, "var(--ink)", "SUM", "stat-click", 'data-f="submitted"')}
+  </div>
+  <div class="card reveal">
+    <div style="padding:0 20px"><div class="tabs">
+      ${Object.entries(tabMap).map(([k, v]) => `<button class="${S.ledgerTab === k ? "on" : ""}" data-act="ledger-tab" data-t="${k}">${v}<span class="cnt">${listByState(f.id, k).length}</span></button>`).join("")}
+    </div></div>
+    <div class="table-wrap"><table class="reg"><thead><tr><th>#</th><th>姓名</th><th>学号</th><th>班级</th><th>提交状态</th><th>提交时间</th><th>提交文件</th><th class="right">得分</th></tr></thead><tbody>
+      ${rows.length ? rows.map((s, i) => {
+        const stt = stateOf(f.id, s.id), r = recOf(f.id, s.id), v = scoreOf(stt, f);
+        return `<tr class="${stt === "late" ? "is-focus" : ""}"><td class="idx">${String(i + 1).padStart(2, "0")}</td>
+          <td><b>${esc(s.name)}</b></td><td class="num">${esc(s.no)}</td><td>${esc(s.cls)}</td>
+          <td>${stamp(stt, true)}</td><td class="num muted">${esc((r && r.at) || "—")}</td>
+          <td class="muted" style="font-size:12px;max-width:230px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(r && r.files && r.files.length ? r.files.join("、") : "—")}</td>
+          <td class="right"><span class="score ${scoreClass(v)}">${scoreText(v)}</span></td></tr>`;
+      }).join("") : `<tr><td colspan="8"><div class="empty"><div class="e-mark">∅</div><p>当前筛选下暂无学生</p></div></td></tr>`}
+    </tbody><tfoot><tr><td colspan="7">本页 ${rows.length} 人 · 全量 ${st.total} 人 · 分数合计（全量）</td>
+      <td class="right"><span class="score ${scoreClass(st.scoreSum)}">${scoreText(st.scoreSum)}</span></td></tr></tfoot></table></div>
+  </div>`;
+}
+
+/* ---------------- 教师端：提交统计 ---------------- */
+function pieSVG(st) {
+  const cx = 105, cy = 105, r = 96;
+  const parts = [
+    { key: "on_time", n: st.onTime, color: "#2C6A4B" },
+    { key: "late", n: st.late, color: "#B07A22" },
+    { key: "missing", n: st.missing + st.notSubmitted, color: "#C2452D" },
+  ];
+  let a0 = -Math.PI / 2, out = "";
+  const total = st.total || 1;
+  parts.forEach((p) => {
+    const a1 = a0 + (p.n / total) * Math.PI * 2;
+    const x0 = cx + r * Math.cos(a0), y0 = cy + r * Math.sin(a0);
+    const x1 = cx + r * Math.cos(a1), y1 = cy + r * Math.sin(a1);
+    const large = a1 - a0 > Math.PI ? 1 : 0;
+    if (p.n > 0) out += `<path d="M ${cx} ${cy} L ${x0.toFixed(2)} ${y0.toFixed(2)} A ${r} ${r} 0 ${large} 1 ${x1.toFixed(2)} ${y1.toFixed(2)} Z" fill="${p.color}" stroke="#FFFCF5" stroke-width="2" data-act="stat-click" data-f="${p.key}" style="cursor:pointer;transition:opacity 160ms" onmouseover="this.style.opacity=.82" onmouseout="this.style.opacity=1"><title>${submitLabel(p.key)} ${p.n} 人 · 点击查看名单</title></path>`;
+    a0 = a1;
+  });
+  out += `<circle cx="${cx}" cy="${cy}" r="56" fill="#FFFCF5"/><text x="${cx}" y="${cy - 4}" text-anchor="middle" font-family="DM Mono, monospace" font-size="26" fill="#211F1A">${st.total}</text><text x="${cx}" y="${cy + 16}" text-anchor="middle" font-size="11" fill="#7A756A">应交人数</text>`;
+  return `<svg viewBox="0 0 210 210" width="210" height="210" role="img" aria-label="提交状态占比饼图">${out}</svg>`;
+}
+function renderTStats() {
+  const hws = homeworksOf(S.filters.term, S.filters.course);
+  const isAgg = S.statHw === "all" || !hws.some((h) => h.id === S.statHw);
+  const f = isAgg ? (hws[0] || DB.homeworks[0]) : hw(S.statHw);
+  const st = statsOf(f.id);
+  const scopeSel = `<div class="filter-bar reveal">
+    <label class="muted" style="font-size:12px">学期</label>
+    <select class="select" data-act="stat-scope" data-k="term">${DB.terms.map((t) => `<option value="${t.id}" ${S.filters.term === t.id ? "selected" : ""}>${esc(t.label)}</option>`).join("")}</select>
+    <label class="muted" style="font-size:12px">课程</label>
+    <select class="select" data-act="stat-scope" data-k="course">${courseOfTerm(S.filters.term).map((c) => `<option value="${c.id}" ${S.filters.course === c.id ? "selected" : ""}>${esc(c.name)}（${esc(c.code)}）</option>`).join("")}</select>
+    <label class="muted" style="font-size:12px">统计范围</label>
+    <select class="select" data-act="stat-scope" data-k="hw">
+      <option value="all" ${isAgg ? "selected" : ""}>全部作业汇总</option>
+      ${hws.map((h) => `<option value="${h.id}" ${!isAgg && h.id === S.statHw ? "selected" : ""}>${esc(h.name)}</option>`).join("")}
+    </select>
+    <span class="spacer"></span><span class="chip">${isAgg ? "汇总口径" : "单次作业口径"}</span>
+  </div>`;
+  const aggRows = hws.map((h) => ({ h, s: statsOf(h.id) }));
+  const agg = aggRows.reduce((a, r) => ({ hws: a.hws + 1, onTime: a.onTime + r.s.onTime, late: a.late + r.s.late, missing: a.missing + r.s.missing, score: a.score + r.s.scoreSum }), { hws: 0, onTime: 0, late: 0, missing: 0, score: 0 });
+  if (isAgg) {
+    return `
+    ${pageHead("TEACHER / 提交统计", "提交统计 · 课程汇总", `${term(S.filters.term).label} · ${course(S.filters.course).name} · 共 ${agg.hws} 个作业`,
+      `<button class="btn" data-act="export" data-what="课程统计">${ICONS.download} 导出统计</button>
+       <button class="btn" data-act="nav" data-page="t-dash">${ICONS.back} 返回工作台</button>`)}
+    ${scopeSel}
+    <div class="grid g4" style="margin-bottom:24px">
+      ${kpi("作业总数", agg.hws, "该学期该课程全部作业", "var(--ink)", "N")}
+      ${kpi("正常提交", agg.onTime, "按人次合计", "var(--green)", "OK")}
+      ${kpi("补交", agg.late, "按人次合计", "var(--ochre)", "LATE")}
+      ${kpi("未交", agg.missing, "按人次合计", "var(--red)", "MISS")}
+    </div>
+    <div class="card reveal"><div class="card-head"><h3>各次课堂作业统计</h3><span class="sub">点击「查看名单」下钻到该次作业</span></div>
+      <div class="table-wrap"><table class="reg"><thead><tr><th>#</th><th>作业名称</th><th>状态</th><th>应交</th><th>正常</th><th>补交</th><th>未交</th><th class="right">分数合计</th><th class="right">操作</th></tr></thead><tbody>
+      ${aggRows.map((r, i) => `<tr><td class="idx">${String(i + 1).padStart(2, "0")}</td>
+        <td><b>${esc(r.h.name)}</b><div class="mono muted" style="font-size:11px">${esc(r.h.id)}</div></td>
+        <td>${hwStamp(r.h, true)}</td><td class="num">${r.s.total}</td><td class="num">${r.s.onTime}</td>
+        <td class="num">${r.s.late}</td><td class="num">${r.s.missing + r.s.notSubmitted}</td>
+        <td class="right"><span class="score ${scoreClass(r.s.scoreSum)}">${scoreText(r.s.scoreSum)}</span></td>
+        <td class="right"><button class="btn btn-sm" data-act="stat-hw" data-id="${r.h.id}">查看名单 →</button></td></tr>`).join("")}
+      </tbody><tfoot><tr><td colspan="3">合计（按人次）</td><td class="num">—</td><td class="num">${agg.onTime}</td><td class="num">${agg.late}</td><td class="num">${agg.missing}</td>
+        <td class="right"><span class="score ${scoreClass(agg.score)}">${scoreText(agg.score)}</span></td><td></td></tr></tfoot></table></div>
+    </div>
+    <div class="notice info" style="margin-top:20px">汇总口径：按「作业×学生」人次累计；单次作业的分母为该作业名单人数。点击任一作业可进入单次作业统计与名单下钻。</div>`;
+  }
+  const bars = [
+    { key: "on_time", label: "正常提交", n: st.onTime, color: "#2C6A4B", pct: st.onTimePct },
+    { key: "late", label: "补交", n: st.late, color: "#B07A22", pct: st.latePct },
+    { key: "missing", label: "未交", n: st.missing + st.notSubmitted, color: "#C2452D", pct: st.missingPct },
+  ];
+  const mx = Math.max(1, ...bars.map((b) => b.n));
+  return `
+  ${pageHead("TEACHER / 提交统计", "提交统计", `${f.name} · 分母 ${st.total} 人（本次作业名单）· 点击任一柱形、扇区或数字可查看对应名单`,
+    `<button class="btn" data-act="export" data-what="统计图">${ICONS.download} 导出统计</button>
+     <button class="btn btn-primary" data-act="nav" data-page="t-ledger">返回台账 →</button>`)}
+  ${scopeSel}
+  <div class="grid g4" style="margin-bottom:24px">
+    ${kpi("应交人数", st.total, "台账分母 = 本次作业名单人数", "var(--ink)", "N", "stat-click", 'data-f="all"')}
+    ${kpi("已交", st.submitted, `已交率 ${st.submittedPct}%（正常 + 补交）`, "var(--green)", "SUM", "stat-click", 'data-f="submitted"')}
+    ${kpi("未交", st.missing + st.notSubmitted, `占比 ${st.missingPct}% · 每人 ${f.scoreMissing} 分`, "var(--red)", "MISS", "stat-click", 'data-f="missing"')}
+    ${kpi("分数合计", st.scoreSum, `${st.onTime}×${f.scoreOnTime} + ${st.late}×${f.scoreLate} + ${st.missing}×(${f.scoreMissing})`, "var(--ochre)", "PTS")}
+  </div>
+  <div class="grid g-7-5">
+    <div class="card reveal"><div class="card-head"><h3>人数分布 · 柱状图</h3><span class="sub">点击柱形查看名单</span></div>
+      <div class="chart-box"><div class="bar-chart">
+        ${bars.map((b) => `<div class="bar-item" data-act="stat-click" data-f="${b.key}" style="--bar-color:${b.color};--bar-h:${Math.max(18, (b.n / mx) * 168)}px">
+          <div class="bar" data-v="${b.n}"></div><div class="bl">${b.label} ${b.pct}%</div></div>`).join("")}
+      </div><div class="legend-hint">口径：已交 = 正常提交 + 补交；未交 = 关闭后仍无有效提交记录。</div></div>
+    </div>
+    <div class="card reveal"><div class="card-head"><h3>状态占比 · 饼图</h3><span class="sub">点击扇区查看名单</span></div>
+      <div class="chart-box"><div class="pie-wrap"><div class="pie" style="width:210px;height:210px;background:none">${pieSVG(st)}</div>
+        <div class="pie-legend">
+          ${bars.map((b) => `<div class="pl" data-act="stat-click" data-f="${b.key}"><span><span class="dot" style="background:${b.color}"></span>${b.label}</span><span><b>${b.n}</b> 人 · ${b.pct}%</span></div>`).join("")}
+          <div class="pl" data-act="stat-click" data-f="all"><span><span class="dot" style="background:#211F1A"></span>全部名单</span><span><b>${st.total}</b> 人</span></div>
+        </div></div>
+        <div class="legend-hint">颜色与台账印章一致：墨绿=正常提交，赭黄=补交，朱红=未交。</div></div>
+    </div>
+  </div>
+  <div class="card card-pad reveal" style="margin-top:24px"><div class="section-label">统计口径速查</div>
+    <div class="table-wrap"><table class="reg"><thead><tr><th>指标</th><th>定义</th><th>分母 / 排除项</th><th>当前值</th></tr></thead><tbody>
+      <tr><td>应交人数</td><td>本次作业名单去重后的学生数</td><td>课程名单或单次单独名单</td><td class="num">${st.total}</td></tr>
+      <tr><td>已交人数</td><td>状态为「正常提交」或「补交」的学生数</td><td>同一学生以最后一次有效提交计 1 人</td><td class="num">${st.submitted}</td></tr>
+      <tr><td>未交人数</td><td>作业关闭后仍无有效提交记录的学生数</td><td>排除删除重交中的临时态</td><td class="num">${st.missing + st.notSubmitted}</td></tr>
+      <tr><td>分数合计</td><td>Σ 每人本次作业得分</td><td>正常 +${f.scoreOnTime} / 补交 +${f.scoreLate} / 未交 ${f.scoreMissing}</td><td class="num">${st.scoreSum}</td></tr>
+    </tbody></table></div></div>`;
+}
+
+/* ---------------- 教师端：统计名单详情 ---------------- */
+function renderTList() {
+  const f = hw(S.statHw) || focusHW(), key = S.statFilter;
+  const label = { on_time: "正常提交", late: "补交", missing: "未交", submitted: "已交（含补交）", all: "全部" }[key] || "全部";
+  const rows = listByState(f.id, key);
+  return `
+  ${pageHead("TEACHER / 名单详情", `${label}名单`, `由统计项点击进入 · ${f.name} · 共 ${rows.length} 人`,
+    `<button class="btn" data-act="nav" data-page="t-stats">${ICONS.back} 返回统计</button>`)}
+  <div class="card reveal"><div class="card-head"><h3>${esc(label)} · ${rows.length} 人</h3><span class="sub">点击「查看台账」可回到完整明细</span></div>
+    <div class="table-wrap"><table class="reg"><thead><tr><th>#</th><th>姓名</th><th>学号</th><th>班级</th><th>提交状态</th><th>提交时间</th><th class="right">得分</th></tr></thead><tbody>
+      ${rows.length ? rows.map((s, i) => {
+        const stt = stateOf(f.id, s.id), v = scoreOf(stt, f), r = recOf(f.id, s.id);
+        return `<tr><td class="idx">${String(i + 1).padStart(2, "0")}</td><td><b>${esc(s.name)}</b></td>
+          <td class="num">${esc(s.no)}</td><td>${esc(s.cls)}</td><td>${stamp(stt, true)}</td>
+          <td class="num muted">${esc((r && r.at) || "—")}</td>
+          <td class="right"><span class="score ${scoreClass(v)}">${scoreText(v)}</span></td></tr>`;
+      }).join("") : `<tr><td colspan="7"><div class="empty"><div class="e-mark">∅</div><p>该统计项下暂无学生</p>
+        <button class="btn btn-sm" data-act="nav" data-page="t-stats">返回统计</button></div></td></tr>`}
+    </tbody></table></div>
+    <div style="padding:16px 20px;border-top:1px solid var(--line);display:flex;justify-content:space-between;align-items:center">
+      <span class="muted" style="font-size:12px">名单口径与提交统计一致</span>
+      <button class="btn btn-sm" data-act="nav" data-page="t-ledger">查看完整台账 →</button></div>
+  </div>`;
+}
+
+
+/* ---- app-admin.js ---- */
+/* ==========================================================================
+   课堂作业小助手 V3.0 — 管理员端 / 教师注册 / 个人中心
+   ========================================================================== */
+
+/* ---------------- 教师注册（公开页，不依赖登录态） ---------------- */
+function renderRegisterTeacher() {
+  const d = S.regDraft;
+  return `<div style="position:relative;z-index:1">
+    <div class="guide-hero" style="padding:48px 0 56px">
+      <div style="max-width:960px;margin:0 auto">
+        <div class="page-kicker" style="color:#D9705A">TEACHER REGISTRATION · V3.0</div>
+        <h1 style="font-family:var(--f-serif);font-size:40px;margin:12px 0 16px">教师注册申请</h1>
+        <p style="color:#D8D1C2;max-width:680px;line-height:1.9;margin:0">填写工号、姓名、手机号与初始密码并提交。管理员审核通过后，系统会以短信告知审核结果与登录工号、初始密码；审核通过后才能用工号登录教师端。</p>
+      </div>
+    </div>
+    <main class="content" style="max-width:960px;margin:0 auto">
+      <div class="grid g-7-5">
+        <div class="card card-pad reveal"><div class="section-label">01 / 填写注册信息</div>
+          <div class="form-grid">
+            <div class="field"><label>教师工号</label><input class="input mono" data-act="reg-field" data-k="no" value="${esc(d.no)}" placeholder="如：T2026006"></div>
+            <div class="field"><label>姓名</label><input class="input" data-act="reg-field" data-k="name" value="${esc(d.name)}" placeholder="如：程予安"></div>
+            <div class="field"><label>手机号（接收审核短信）</label><input class="input mono" data-act="reg-field" data-k="phone" value="${esc(d.phone)}" placeholder="如：13800001234"></div>
+            <div class="field"><label>初始密码</label><input class="input mono" type="password" data-act="reg-field" data-k="password" value="${esc(d.password)}" placeholder="自设初始密码"></div>
+          </div>
+          <div class="notice info" style="margin-top:16px">提交后状态为「待审核」，此时无法登录。审核通过后短信会写明工号与初始密码；未通过会短信说明原因。</div>
+          <div style="margin-top:16px;display:flex;gap:8px;flex-wrap:wrap">
+            <button class="btn btn-primary" data-act="reg-submit">${ICONS.upload} 提交注册申请</button>
+            <button class="btn" data-act="go-login">${ICONS.back} 返回登录</button>
+          </div>
+        </div>
+        <div class="reveal">
+          <div class="card card-pad"><div class="section-label">提交说明</div>
+            <p style="font-size:13px;color:var(--ink-soft);line-height:2;margin:0">
+              · 提交后等待管理员审核，审核结果以短信告知，审核通过后才能登录。<br>
+              · 登录只用工号一个字段，无需选择身份，系统按账号自动识别。<br>
+              · 审核通过后短信默认写明：登录号=您的工号，初始密码=您的工号。
+            </p>
+            <button class="btn btn-block" style="margin-top:14px" data-act="go-login">${ICONS.back} 返回登录</button>
+          </div>
+        </div>
+      </div>
+    </main>
+  </div>`;
+}
+
+/* ---------------- 管理员：总览 ---------------- */
+function renderAdminDash() {
+  const pending = DB.teachers.filter((t) => t.status === "pending").length;
+  const active = DB.teachers.filter((t) => t.status === "active").length;
+  const rosterTotal = Object.values(DB.courseRosters).reduce((a, arr) => a + new Set(arr).size, 0);
+  return `
+  ${pageHead("ADMIN / 管理后台", "管理员总览", "教师账号治理、注册审核、学生密码管理与短信通知留痕",
+    `<button class="btn btn-primary" data-act="nav" data-page="a-requests">${ICONS.approve} 去审核（${pending}）</button>`)}
+  <div class="grid g4" style="margin-bottom:24px">
+    ${kpi("待审核教师", pending, "注册申请等待处理", "var(--red)", "PEND", "nav", 'data-page="a-requests"')}
+    ${kpi("已启用教师", active, "可凭工号登录", "var(--green)", "OK", "nav", 'data-page="a-teachers"')}
+    ${kpi("名单人次", rosterTotal, "按课程名单累计（去重按课程）", "var(--ink)", "ROST", "nav", 'data-page="a-passwords"')}
+    ${kpi("短信记录", DB.smsLog.length, "审核与账号通知留痕", "var(--ochre)", "SMS", "nav", 'data-page="a-sms"')}
+  </div>
+  <div class="grid g-7-5">
+    <div class="card reveal"><div class="card-head"><h3>最近注册申请</h3><span class="sub">批准/驳回后自动发送短信</span></div>
+      <div class="table-wrap"><table class="reg"><thead><tr><th>工号</th><th>姓名</th><th>手机号</th><th>提交时间</th><th>状态</th><th class="right">操作</th></tr></thead><tbody>
+        ${DB.teachers.slice().reverse().slice(0, 6).map((t) => `<tr><td class="num">${esc(t.no)}</td><td><b>${esc(t.name)}</b></td>
+          <td class="num">${esc(maskPhone(t.phone))}</td><td class="num muted">${esc(t.appliedAt)}</td>
+          <td><span class="stamp s-${t.status} mini">${esc(SPEC.enums.teacherStatus[t.status] || t.status)}</span></td>
+          <td class="right">${t.status === "pending" ? `<button class="btn btn-sm" data-act="goto-review" data-id="${t.id}">审核</button>` : `<span class="muted" style="font-size:12px">${t.status === "rejected" ? esc(t.reason || "—") : "已处理"}</span>`}</td></tr>`).join("")}
+      </tbody></table></div>
+    </div>
+    <div class="reveal">
+      <div class="card card-pad" style="margin-bottom:16px"><div class="section-label">两种教师开通方式</div>
+        <div class="step-row"><div class="sn">01</div><div><h4>教师自助注册 + 后台审核</h4><p>教师填写工号/姓名/手机号/初始密码 → 管理员批准或驳回 → 短信通知结果，批准时告知工号与初始密码。</p></div></div>
+        <div class="step-row"><div class="sn">02</div><div><h4>后台直接添加/批量导入</h4><p>管理员录入工号与密码并口头告知教师，系统保留通知留痕。</p></div></div>
+      </div>
+      <div class="card card-pad"><div class="section-label">快捷入口</div>
+        <div style="display:flex;flex-direction:column;gap:8px">
+          <button class="btn btn-block" data-act="nav" data-page="a-teachers">${ICONS.user} 教师账号管理</button>
+          <button class="btn btn-block" data-act="nav" data-page="a-passwords">${ICONS.key} 学生密码管理</button>
+          <button class="btn btn-block" data-act="nav" data-page="a-sms">${ICONS.phone} 短信通知记录</button>
+        </div>
+      </div>
+    </div>
+  </div>`;
+}
+
+/* ---------------- 管理员：注册审核 ---------------- */
+function renderAdminRequests() {
+  const list = DB.teachers.filter((t) => t.source === "教师注册申请");
+  return `
+  ${pageHead("ADMIN / 注册审核", "教师注册审核", "批准或驳回后系统自动发送短信：通过时告知登录工号与初始密码，不通过时说明原因",
+    `<button class="btn" data-act="nav" data-page="a-dash">${ICONS.back} 返回总览</button>`)}
+  <div class="card reveal"><div class="card-head"><h3>注册申请列表</h3><span class="sub">共 ${list.length} 条 · 待审核 ${list.filter((t) => t.status === "pending").length} 条</span></div>
+    <div class="table-wrap"><table class="reg"><thead><tr><th>#</th><th>工号</th><th>姓名</th><th>手机号</th><th>初始密码</th><th>提交时间</th><th>状态</th><th class="right">操作</th></tr></thead><tbody>
+      ${list.map((t, i) => `<tr><td class="idx">${String(i + 1).padStart(2, "0")}</td>
+        <td class="num">${esc(t.no)}</td><td><b>${esc(t.name)}</b></td><td class="num">${esc(maskPhone(t.phone))}</td>
+        <td class="num muted">${maskPwd(t.password)}</td><td class="num muted">${esc(t.appliedAt)}</td>
+        <td><span class="stamp s-${t.status} mini">${esc(SPEC.enums.teacherStatus[t.status] || t.status)}</span></td>
+        <td class="right">${t.status === "pending"
+          ? `<button class="btn btn-sm" data-act="approve-teacher" data-id="${t.id}">${ICONS.approve} 批准</button>
+             <button class="btn btn-sm btn-danger" data-act="reject-teacher" data-id="${t.id}">${ICONS.reject} 驳回</button>`
+          : `<span class="muted" style="font-size:12px">${t.status === "rejected" ? "原因：" + esc(t.reason || "—") : "已完成"}</span>`}</td></tr>`).join("")}
+    </tbody></table></div>
+  </div>
+  <div class="notice info" style="margin-top:20px"><b>短信内容口径：</b>通过 —— 「您的教师注册申请已通过。登录工号：{工号}，初始密码：{初始密码}」；不通过 —— 「您的教师注册申请未通过。原因：{驳回原因}」。发送结果写入「短信通知记录」。</div>`;
+}
+
+/* ---------------- 管理员：教师账号管理 ---------------- */
+function renderAdminTeachers() {
+  const list = DB.teachers;
+  return `
+  ${pageHead("ADMIN / 教师账号", "教师账号管理", "支持后台直接添加与批量导入教师工号及密码；开通后口头告知教师登录",
+    `<button class="btn" data-act="export" data-what="教师账号">${ICONS.download} 导出账号</button>
+     <button class="btn btn-primary" data-act="teacher-add">${ICONS.plus} 直接添加教师</button>`)}
+  <div class="grid g-5-7">
+    <div class="card card-pad reveal"><div class="section-label">批量导入</div>
+      <p class="muted" style="font-size:12px;line-height:1.9;margin:0 0 12px">每行一位教师：<code class="mono">工号,姓名,手机号,密码</code>；自动跳过表头与空行。导入后账号状态为「已启用」。</p>
+      <textarea class="input" rows="8" data-act="batch-field" placeholder="T2026007,程予安,13800001234,cheng2026&#10;T2026008,孟南嘉,13900005678,meng2026" style="resize:vertical;font-family:var(--f-mono);font-size:12px">${esc(S.batchText)}</textarea>
+      <button class="btn btn-primary btn-block" style="margin-top:12px" data-act="teacher-import">${ICONS.upload} 批量导入教师</button>
+      <div class="notice info" style="margin-top:16px">导入演示数据不会发送到服务器；真实系统需校验工号唯一性与人事系统一致性。</div>
+    </div>
+    <div class="card reveal"><div class="card-head"><h3>教师账号台账</h3><span class="sub">共 ${list.length} 人 · 已启用 ${list.filter((t) => t.status === "active").length} 人</span></div>
+      <div class="table-wrap" style="max-height:640px;overflow:auto"><table class="reg"><thead><tr><th>工号</th><th>姓名</th><th>手机号</th><th>密码</th><th>来源</th><th>状态</th><th class="right">操作</th></tr></thead><tbody>
+        ${list.map((t) => `<tr><td class="num">${esc(t.no)}</td><td><b>${esc(t.name)}</b></td>
+          <td class="num">${esc(maskPhone(t.phone))}</td><td class="num muted">${maskPwd(t.password)}</td>
+          <td class="muted" style="font-size:12px">${esc(t.source)}</td>
+          <td><span class="stamp s-${t.status} mini">${esc(SPEC.enums.teacherStatus[t.status] || t.status)}</span></td>
+          <td class="right">${t.status === "pending" ? `<button class="btn btn-sm" data-act="approve-teacher" data-id="${t.id}">批准</button>` : `<button class="btn btn-sm" data-act="teacher-notify" data-id="${t.id}">${ICONS.phone} 通知</button>`}</td></tr>`).join("")}
+      </tbody></table></div>
+    </div>
+  </div>`;
+}
+
+/* ---------------- 管理员：学生密码管理 ---------------- */
+function renderAdminPasswords() {
+  const rows = courseStudents(S.rosterCourse);
+  return `
+  ${pageHead("ADMIN / 学生密码", "学生密码管理", "在所有学生名单台账中按课程查找学生，重置为缺省密码（学号）或设置特定密码",
+    `<button class="btn" data-act="export" data-what="学生密码台账">${ICONS.download} 导出台账</button>`)}
+  <div class="filter-bar reveal">
+    <label class="muted" style="font-size:12px">学期</label>
+    <select class="select" data-act="pwd-scope" data-k="term">${DB.terms.map((t) => `<option value="${t.id}" ${S.filters.term === t.id ? "selected" : ""}>${esc(t.label)}</option>`).join("")}</select>
+    <label class="muted" style="font-size:12px">课程名单</label>
+    <select class="select" data-act="pwd-scope" data-k="course">${courseOfTerm(S.filters.term).map((c) => `<option value="${c.id}" ${S.rosterCourse === c.id ? "selected" : ""}>${esc(c.name)}（${esc(c.code)}）</option>`).join("")}</select>
+    <span class="spacer"></span><span class="chip">${rows.length} 人</span>
+  </div>
+  <div class="notice info">缺省规则：<b>${esc(SPEC.enums.passwordRule.studentDefault)}</b>；管理员可为个别学生设置特定密码，重置/修改均需留痕并可短信告知。</div>
+  <div class="card reveal"><div class="card-head"><h3>${esc(course(S.rosterCourse).name)} · 学生密码台账</h3><span class="sub">点击重置或设置特定密码</span></div>
+    <div class="table-wrap"><table class="reg"><thead><tr><th>#</th><th>姓名</th><th>学号</th><th>班级</th><th>当前密码</th><th>更新时间</th><th>更新人</th><th class="right">操作</th></tr></thead><tbody>
+      ${rows.map((s, i) => { const p = DB.studentPasswords[s.id] || {}; return `<tr><td class="idx">${String(i + 1).padStart(2, "0")}</td>
+        <td><b>${esc(s.name)}</b></td><td class="num">${esc(s.no)}</td><td>${esc(s.cls)}</td>
+        <td class="num muted">${maskPwd(p.current || s.no)}</td><td class="num muted">${esc(p.updatedAt || "—")}</td>
+        <td class="muted" style="font-size:12px">${esc(p.updatedBy || "系统默认")}</td>
+        <td class="right"><button class="btn btn-sm" data-act="pwd-default" data-id="${s.id}">重置为学号</button>
+          <button class="btn btn-sm" data-act="pwd-custom" data-id="${s.id}">设置特定密码</button></td></tr>`; }).join("")}
+    </tbody></table></div>
+  </div>`;
+}
+
+/* ---------------- 管理员：短信记录 ---------------- */
+function renderAdminSms() {
+  return `
+  ${pageHead("ADMIN / 短信记录", "短信通知记录", "教师注册审核结果、后台开通账号与密码重置的短信留痕；可按需删除记录",
+    `<button class="btn" data-act="export" data-what="短信记录">${ICONS.download} 导出记录</button>`)}
+  <div class="card reveal"><div class="card-head"><h3>发送记录</h3><span class="sub">共 ${DB.smsLog.length} 条 · 原型仅展示内容，不真实发送</span></div>
+    <div class="table-wrap"><table class="reg"><thead><tr><th>#</th><th>类型</th><th>接收人</th><th>手机号</th><th>短信内容</th><th>发送时间</th><th>状态</th><th class="right">操作</th></tr></thead><tbody>
+      ${DB.smsLog.map((m, i) => `<tr><td class="idx">${String(i + 1).padStart(2, "0")}</td>
+        <td>${esc(SPEC.enums.smsType[m.type] || m.type)}</td><td><b>${esc(m.teacher || "—")}</b></td>
+        <td class="num">${esc(m.to)}</td><td style="max-width:420px;font-size:12px;color:var(--ink-soft)">${esc(m.content)}</td>
+        <td class="num muted">${esc(m.time)}</td><td class="muted" style="font-size:12px">${esc(m.status)}</td>
+        <td class="right"><button class="btn btn-sm btn-danger" data-act="sms-del" data-id="${esc(m.id)}">${ICONS.trash} 删除</button></td></tr>`).join("") || `<tr><td colspan="8" class="empty">暂无短信记录</td></tr>`}
+    </tbody></table></div>
+  </div>
+  <div class="notice info" style="margin-top:20px">合规提示：短信含账号与初始密码，真实系统应对手机号脱敏展示、限制重发次数、设置有效期，并遵守个人信息保护相关要求。</div>`;
+}
+
+/* ---------------- 教师个人中心 ---------------- */
+function renderTProfile() {
+  const me = teachersOf(S.user.account) || S.user;
+  const d = S.pwdDraft;
+  return `
+  ${pageHead("TEACHER / 个人中心", "个人中心", "修改登录密码与接收审核通知的手机号；修改后即时生效于原型数据",
+    `<button class="btn" data-act="nav" data-page="t-dash">${ICONS.back} 返回工作台</button>`)}
+  <div class="grid g-7-5">
+    <div class="card card-pad reveal"><div class="section-label">账号信息</div>
+      <table class="reg"><tbody>
+        <tr><td>姓名</td><td><b>${esc(me.name)}</b></td></tr>
+        <tr><td>登录工号</td><td class="num">${esc(me.no || me.account)}</td></tr>
+        <tr><td>当前手机号</td><td class="num">${esc(maskPhone(me.phone))}</td></tr>
+        <tr><td>账号状态</td><td><span class="stamp s-active mini">已启用</span></td></tr>
+        <tr><td>开通方式</td><td>${esc(me.source || "—")}</td></tr>
+      </tbody></table>
+      <div class="notice info" style="margin-top:16px">教师用工号登录；手机号用于接收注册审核结果与重要通知。</div>
+    </div>
+    <div class="card card-pad reveal"><div class="section-label">修改密码与手机号</div>
+      <div class="field"><label>当前密码（校验）</label><input class="input mono" type="password" data-act="profile-field" data-k="value" value="${esc(d.value)}" placeholder="输入当前密码"></div>
+      <div class="field"><label>新密码</label><input class="input mono" type="password" data-act="profile-field" data-k="confirm" value="${esc(d.confirm)}" placeholder="留空表示不修改密码"></div>
+      <div class="field"><label>接收短信的手机号</label><input class="input mono" data-act="profile-field" data-k="phone" value="${esc(d.phone || me.phone || "")}" placeholder="11 位手机号"></div>
+      <button class="btn btn-primary btn-block" data-act="profile-save">${ICONS.key} 保存修改</button>
+      <p class="muted" style="font-size:12px;line-height:1.8;margin:14px 0 0">原型演示：当前密码需与账号密码一致；新密码留空时仅更新手机号。真实系统应校验原密码、密码强度并加密存储。</p>
+    </div>
+  </div>`;
+}
+
+/* ---------------- 学生个人中心 ---------------- */
+function renderSProfile() {
+  const sid = S.user.id, d = S.pwdDraft, p = DB.studentPasswords[sid] || {};
+  return `
+  ${pageHead("STUDENT / 个人中心", "个人中心", "修改登录密码，添加手机号用于接收作业提醒",
+    `<button class="btn" data-act="nav" data-page="s-home">${ICONS.back} 返回作业中心</button>`)}
+  <div class="grid g-7-5">
+    <div class="card card-pad reveal"><div class="section-label">账号信息</div>
+      <table class="reg"><tbody>
+        <tr><td>姓名</td><td><b>${esc(S.user.name)}</b></td></tr>
+        <tr><td>登录学号</td><td class="num">${esc(S.user.account)}</td></tr>
+        <tr><td>班级</td><td>${esc(S.user.cls)}</td></tr>
+        <tr><td>手机号</td><td class="num">${esc(maskPhone(DB.studentPhones[sid]))}</td></tr>
+        <tr><td>初始密码</td><td class="muted">缺省为本人学号</td></tr>
+      </tbody></table>
+      <div class="notice info" style="margin-top:16px">学生用学号登录；手机号当前可为空，添加后可接收作业临近截止提醒（提醒功能为后续版本，本期仅采集号码）。</div>
+    </div>
+    <div class="card card-pad reveal"><div class="section-label">修改密码与手机号</div>
+      <div class="field"><label>当前密码（校验）</label><input class="input mono" type="password" data-act="profile-field" data-k="value" value="${esc(d.value)}" placeholder="输入当前密码"></div>
+      <div class="field"><label>新密码</label><input class="input mono" type="password" data-act="profile-field" data-k="confirm" value="${esc(d.confirm)}" placeholder="留空表示不修改密码"></div>
+      <div class="field"><label>手机号（可添加）</label><input class="input mono" data-act="profile-field" data-k="phone" value="${esc(d.phone || DB.studentPhones[sid] || "")}" placeholder="11 位手机号"></div>
+      <button class="btn btn-primary btn-block" data-act="profile-save">${ICONS.key} 保存修改</button>
+      <p class="muted" style="font-size:12px;line-height:1.8;margin:14px 0 0">管理员可将密码重置为学号或设置特定密码；修改后请用新密码登录验证。</p>
+    </div>
+  </div>`;
+}
+
+
+/* ---- app-student.js ---- */
+/* ==========================================================================
+   课堂作业小助手 V3.0 — 学生端页面
+   ========================================================================== */
+
+function studentCourseOpts() {
+  return DB.courses.filter((c) => c.termId === S.filters.term)
+    .map((c) => `<option value="${c.id}" ${S.filters.course === c.id ? "selected" : ""}>${esc(c.name)}（${esc(c.code)}）</option>`).join("");
+}
+function filterBar(extra) {
+  return `<div class="filter-bar reveal">
+    <label class="muted" style="font-size:12px">学期</label>
+    <select class="select" data-act="filter" data-k="term">${DB.terms.map((t) => `<option value="${t.id}" ${S.filters.term === t.id ? "selected" : ""}>${esc(t.label)}</option>`).join("")}</select>
+    <label class="muted" style="font-size:12px">课程</label>
+    <select class="select" data-act="filter" data-k="course">${studentCourseOpts()}</select>
+    <label class="muted" style="font-size:12px">状态</label>
+    <select class="select" data-act="filter" data-k="status">
+      <option value="all" ${S.filters.status === "all" ? "selected" : ""}>全部作业</option>
+      <option value="open" ${S.filters.status === "open" ? "selected" : ""}>进行中</option>
+      <option value="closed" ${S.filters.status === "closed" ? "selected" : ""}>已关闭</option>
+      <option value="todo" ${S.filters.status === "todo" ? "selected" : ""}>我未提交</option>
+      <option value="missing" ${S.filters.status === "missing" ? "selected" : ""}>未交（已扣分）</option>
+    </select>
+    <input class="input" data-act="search" placeholder="搜索作业名称…" value="${esc(S.filters.kw)}" aria-label="搜索作业">
+    <span class="spacer"></span>${extra || ""}
+  </div>`;
+}
+function filteredHomeworks() {
+  const sid = S.user.id;
+  return DB.homeworks.filter((h) => {
+    if (h.termId !== S.filters.term || h.courseId !== S.filters.course) return false;
+    if (S.filters.kw && !h.name.toLowerCase().includes(S.filters.kw.toLowerCase())) return false;
+    const st = effStatus(h), mine = stateOf(h.id, sid);
+    if (S.filters.status === "open" && st !== "open") return false;
+    if (S.filters.status === "closed" && !isClosed(h)) return false;
+    if (S.filters.status === "todo" && !(mine === "not_submitted" && st !== "not_started")) return false;
+    if (S.filters.status === "missing" && mine !== "missing") return false;
+    return true;
+  });
+}
+
+/* ---------------- 学生端：作业中心 ---------------- */
+function renderSHome() {
+  const sid = S.user.id, list = filteredHomeworks();
+  const all = DB.homeworks.filter((h) => h.termId === S.filters.term && h.courseId === S.filters.course);
+  const todo = all.filter((h) => effStatus(h) === "open" && stateOf(h.id, sid) === "not_submitted").length;
+  const missing = all.filter((h) => stateOf(h.id, sid) === "missing").length;
+  return `
+  ${pageHead("STUDENT / 作业中心", "我的课堂作业", `${esc(S.user.name)} · ${esc(S.user.no)} · ${esc(S.user.cls)} · 按学期与课程查找课堂作业`,
+    `<button class="btn" data-act="nav" data-page="s-grades">${ICONS.grades} 我的成绩</button>`)}
+  <div class="grid g3" style="margin-bottom:24px">
+    ${kpi("本学期本课程作业", all.length, `${esc(course(S.filters.course).name)}`, "var(--ink)", "ALL")}
+    ${kpi("待提交", todo, "进行中且我尚未提交", "var(--ochre)", "TODO")}
+    ${kpi("未交（已扣分）", missing, "作业关闭后仍无提交记录", "var(--red)", "MISS")}
+  </div>
+  ${filterBar(`<span class="chip">共 <b>${list.length}</b> 个作业</span>`)}
+  <div class="grid g3">
+    ${list.length ? list.map((h) => {
+      const st = effStatus(h), mine = stateOf(h.id, sid), v = scoreOf(mine, h);
+      return `<div class="hw-card reveal" data-act="open-work" data-id="${h.id}">
+        <div class="hc-top"><span class="hc-id mono">${esc(h.id)} · 第 ${String(h.seq).padStart(2, "0")} 次</span>${hwStamp(h, true)}</div>
+        <h4>${esc(h.name)}</h4>
+        <div class="hc-meta">开放 ${esc(h.openAt)}<br>关闭 ${esc(h.closeAt)}
+          ${h.closedAt ? `<br>实际关闭 ${esc(h.closedAt)}` : ""}</div>
+        <div class="hc-foot"><div>${stamp(mine, true)}</div>
+          <div class="hc-score ${scoreClass(v)}">${v == null ? "—" : scoreText(v)}</div></div>
+      </div>`;
+    }).join("") : `<div class="card card-pad empty" style="grid-column:1/-1"><div class="e-mark">∅</div>
+      <p>当前筛选下没有作业，试试切换学期、课程或状态</p>
+      <button class="btn btn-sm" data-act="clear-filter">清除筛选</button></div>`}
+  </div>
+  <div class="notice info" style="margin-top:24px"><b>提交规则：</b>作业关闭前可删除已交文件并重新提交；关闭后禁止删除与重交，此时提交一律记为「补交」，计 +${focusHW().scoreLate} 分。支持 .doc / .docx / .pdf / .wps / .jpg / .jpeg / .png，单文件 ≤20MB，最多 3 个。</div>`;
+}
+
+/* ---------------- 学生端：作业详情与提交 ---------------- */
+function renderSDetail() {
+  const h = hw(S.params.id) || focusHW();
+  const sid = S.user.id, st = effStatus(h), mine = stateOf(h.id, sid);
+  const rec = recOf(h.id, sid), v = scoreOf(mine, h);
+  const closed = isClosed(h), notStarted = st === "not_started";
+  const hasSubmitted = !!(rec && rec.files && rec.files.length);
+  const canDelete = !closed && hasSubmitted;
+  const canSubmit = !notStarted && S.uploadFiles.length > 0;
+  const pending = S.uploadFiles;
+
+  let actionArea = "";
+  if (notStarted) {
+    actionArea = `<div class="notice warn" style="margin:0"><b>作业尚未开放</b> · 开放时间 ${esc(h.openAt)} 后才可提交，当前仅可查看要求。</div>`;
+  } else if (hasSubmitted) {
+    actionArea = `
+      <div class="notice ${closed ? "warn" : "ok"}" style="margin-bottom:16px">
+        ${closed ? `<b>作业已关闭：删除与重新提交已锁定。</b> 关闭后提交的记录一律按补交计分；当前记录状态为「${esc(submitLabel(mine))}」。` :
+          `<b>已提交，作业仍在开放中。</b> 可在关闭前删除文件并重新提交，重新提交后仍按正常提交计 +${h.scoreOnTime} 分。`}
+      </div>
+      <div class="file-list">${rec.files.map((fn) => `<div class="file-item">
+        <span class="fi-ext">${esc(fn.split(".").pop().toUpperCase())}</span>
+        <span class="fi-name">${esc(fn)}</span><span class="fi-size mono">已上传</span></div>`).join("")}</div>
+      <div style="margin-top:16px;display:flex;gap:8px;flex-wrap:wrap">
+        ${canDelete ? `<button class="btn btn-danger" data-act="del-submit" data-id="${h.id}">${ICONS.trash} 删除并重新提交</button>` :
+          `<button class="btn disabled" disabled>${ICONS.trash} 关闭后禁止删除 / 重交</button>`}
+        <button class="btn" data-act="export" data-what="我的提交文件">${ICONS.download} 查看文件</button>
+      </div>`;
+  } else {
+    actionArea = `
+      ${closed ? `<div class="notice warn"><b>作业已关闭</b> · 此时提交将按「补交」记录，计 +${h.scoreLate} 分；提交后不可删除或重交。</div>` :
+                 `<div class="notice info">作业开放中，正常提交计 +${h.scoreOnTime} 分；关闭前可删除并重新提交。</div>`}
+      <div class="upload-zone" data-act="pick-file" data-dropzone="1" role="button" tabindex="0" aria-label="点击选择文件">
+        <div class="uz-ico">↑</div><div class="uz-t">点击选择文件，或拖拽到此处</div>
+        <div class="uz-d">支持 .doc / .docx / .pdf / .wps / .jpg / .jpeg / .png · 单文件 ≤20MB · 最多 3 个</div></div>
+      <input id="hw-file" type="file" multiple accept=".doc,.docx,.pdf,.wps,.jpg,.jpeg,.png" style="display:none" data-act="file-pick" data-id="${h.id}">
+      ${pending.length ? `<div class="file-list">${pending.map((f, i) => `<div class="file-item">
+        <span class="fi-ext">${esc(f.name.split(".").pop().toUpperCase())}</span>
+        <span class="fi-name">${esc(f.name)}</span><span class="fi-size">${(f.size / 1024 / 1024).toFixed(2)} MB</span>
+        <button class="btn btn-sm btn-ghost" data-act="file-remove" data-i="${i}" aria-label="移除文件">${ICONS.close}</button></div>`).join("")}</div>` : ""}
+      <div style="margin-top:16px;display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+        <button class="btn btn-primary ${canSubmit ? "" : "disabled"}" ${canSubmit ? "" : "disabled"} data-act="do-submit" data-id="${h.id}">${ICONS.upload} ${closed ? "确认补交" : "确认提交"}</button>
+        <span class="muted" style="font-size:12px">${pending.length ? `已选择 ${pending.length} 个文件` : "请先选择文件"}</span>
+      </div>`;
+  }
+
+  return `
+  ${pageHead("STUDENT / 作业详情", h.name, `${esc(h.id)} · ${esc(course(h.courseId).name)} · ${esc(term(h.termId).label)}`,
+    `<button class="btn" data-act="nav" data-page="s-home">${ICONS.back} 返回作业中心</button>`)}
+  <div class="grid g-7-5">
+    <div class="reveal">
+      <div class="card card-pad" style="margin-bottom:16px"><div class="section-label">作业要求 / Assignment</div>
+        <div style="display:flex;justify-content:space-between;gap:16px;align-items:flex-start;flex-wrap:wrap">
+          <div><h2 style="font-family:var(--f-serif);font-size:22px;margin:0 0 10px">${esc(h.name)}</h2>
+            <div style="font-size:13px;color:var(--ink-soft);line-height:2">
+              课程：${esc(course(h.courseId).name)}（${esc(course(h.courseId).code)}）<br>
+              学期：${esc(term(h.termId).label)}<br>
+              任课教师：${esc(course(h.courseId).teacher)}</div></div>
+          <div>${hwStamp(h)}</div></div>
+        <div style="margin-top:20px;border-top:1px dashed var(--line-strong);padding-top:16px" class="grid g3">
+          <div><div class="muted" style="font-size:12px">开放时间</div><div class="mono" style="font-size:13px">${esc(h.openAt)}</div></div>
+          <div><div class="muted" style="font-size:12px">关闭时间</div><div class="mono" style="font-size:13px">${esc(h.closeAt)}</div></div>
+          <div><div class="muted" style="font-size:12px">实际关闭</div><div class="mono" style="font-size:13px">${esc(h.closedAt || "—")}</div></div>
+        </div>
+      </div>
+      <div class="card card-pad"><div class="section-label">我的提交 / My Submission</div>
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:16px;margin-bottom:20px;flex-wrap:wrap">
+          <div>${stamp(mine)} <span class="mono muted" style="font-size:12px;margin-left:10px">${esc((rec && rec.at) || "暂无提交时间")}</span></div>
+          <div style="text-align:right"><div class="muted" style="font-size:12px">本次得分</div>
+            <div class="score ${scoreClass(v)}" style="font-size:30px">${v == null ? "—" : scoreText(v)}</div></div></div>
+        ${actionArea}
+      </div>
+    </div>
+    <div class="reveal">
+      <div class="card card-pad" style="margin-bottom:16px"><div class="section-label">计分规则</div>
+        <table class="reg" style="font-size:13px"><thead><tr><th>情形</th><th class="right">分值</th></tr></thead><tbody>
+          <tr><td>开放期间正常提交</td><td class="right"><span class="score plus">+${h.scoreOnTime}</span></td></tr>
+          <tr><td>关闭后补交</td><td class="right"><span class="score latescore">+${h.scoreLate}</span></td></tr>
+          <tr><td>关闭后仍未提交</td><td class="right"><span class="score minus">${h.scoreMissing}</span></td></tr>
+        </tbody></table>
+        <div class="legend-hint">分值随教师在作业设置页配置；本原型示例值统一为 10 / 5 / −10。</div>
+      </div>
+      <div class="card card-pad"><div class="section-label">状态说明</div>
+        <div style="font-size:13px;line-height:2;color:var(--ink-soft)">
+          · 作业状态：<b>${esc(statusLabel(st))}</b>${h.closeMode === "manual" ? "（教师手动关闭）" : h.closeMode === "auto" ? "（到时自动关闭）" : ""}<br>
+          · 关闭前：可删除已交文件并重新提交，重新提交仍按正常提交计分<br>
+          · 关闭后：禁止删除与重交；未交者仍可提交，但按补交记录<br>
+          · 关闭方式、关闭时间均写入台账留痕
+        </div>
+        <button class="btn btn-block" style="margin-top:16px" data-act="nav" data-page="s-grades">查看本课程全部成绩 →</button>
+      </div>
+    </div>
+  </div>`;
+}
+
+/* ---------------- 学生端：我的成绩 ---------------- */
+function renderSGrades() {
+  const sid = S.user.id;
+  const list = DB.homeworks.filter((h) => h.termId === S.filters.term && h.courseId === S.filters.course)
+    .sort((a, b) => a.seq - b.seq);
+  let earned = 0, normal = 0, late = 0, missing = 0, pending = 0;
+  const missingList = [];
+  list.forEach((h) => {
+    const st = stateOf(h.id, sid), v = scoreOf(st, h);
+    if (v != null) earned += v;
+    if (st === "on_time") normal++;
+    else if (st === "late") late++;
+    else if (st === "missing") { missing++; missingList.push(h); }
+    else pending++;
+  });
+  return `
+  ${pageHead("STUDENT / 我的成绩", "本课程作业与成绩", `${esc(S.user.name)} · 查看该学期该课程全部课堂作业、已获分数与未交情况`,
+    `<button class="btn" data-act="nav" data-page="s-home">${ICONS.back} 返回作业中心</button>`)}
+  ${filterBar(`<button class="btn btn-sm" data-act="export" data-what="成绩单">${ICONS.download} 导出成绩单</button>`)}
+  <div class="grid g4" style="margin-bottom:24px">
+    ${kpi("已获分数", earned, `${esc(term(S.filters.term).label)} · ${esc(course(S.filters.course).name)}`, earned >= 0 ? "var(--green)" : "var(--red)", "PTS")}
+    ${kpi("正常提交", normal, `每人 +${focusHW().scoreOnTime} 分`, "var(--green)", "OK")}
+    ${kpi("补交", late, `每人 +${focusHW().scoreLate} 分`, "var(--ochre)", "LATE")}
+    ${kpi("未交", missing, `每人 ${focusHW().scoreMissing} 分`, "var(--red)", "MISS")}
+  </div>
+  <div class="card reveal" style="margin-bottom:24px"><div class="card-head"><h3>全部课堂作业</h3>
+    <span class="sub">共 ${list.length} 个作业 · 未开始与进行中未提交不计分</span></div>
+    <div class="table-wrap"><table class="reg"><thead><tr><th>#</th><th>作业名称</th><th>作业状态</th><th>关闭时间</th><th>我的提交</th><th>提交时间</th><th class="right">得分</th><th class="right">操作</th></tr></thead><tbody>
+      ${list.map((h, i) => {
+        const st = effStatus(h), mine = stateOf(h.id, sid), v = scoreOf(mine, h), r = recOf(h.id, sid);
+        return `<tr><td class="idx">${String(i + 1).padStart(2, "0")}</td>
+          <td><b>${esc(h.name)}</b><div class="mono muted" style="font-size:11px">${esc(h.id)}</div></td>
+          <td>${hwStamp(h, true)}</td><td class="num muted">${esc(h.closeAt)}</td>
+          <td>${stamp(mine, true)}</td><td class="num muted">${esc((r && r.at) || "—")}</td>
+          <td class="right"><span class="score ${scoreClass(v)}">${v == null ? "—" : scoreText(v)}</span></td>
+          <td class="right"><button class="btn btn-sm" data-act="open-work" data-id="${h.id}">查看 / 提交</button></td></tr>`;
+      }).join("")}
+    </tbody><tfoot><tr><td colspan="6">已获分数合计（含未交扣分）</td>
+      <td class="right"><span class="score ${scoreClass(earned)}">${scoreText(earned)}</span></td><td></td></tr></tfoot></table></div>
+  </div>
+  <div class="card card-pad reveal"><div class="section-label">未交作业情况</div>
+    ${missingList.length ? `<div class="notice" style="margin-bottom:16px"><b>有 ${missingList.length} 个作业未交</b> · 已按每人 ${focusHW().scoreMissing} 分计入已获分数。关闭后仍可补交，但不可删除或重交。</div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap">${missingList.map((h) => `<button class="btn btn-sm btn-danger" data-act="open-work" data-id="${h.id}">${esc(h.name)} · 去补交 →</button>`).join("")}</div>` :
+      `<div class="notice ok" style="margin:0"><b>当前筛选下没有未交作业</b> · 保持按时提交即可获得正常提交分。</div>`}
+  </div>`;
+}
+
+/* ==========================================================================
+   路由与渲染调度
+   ========================================================================== */
+const PAGE_TITLES = Object.fromEntries(SPEC.pages.map((p) => [p.id, p.title]));
+
+function pageBody() {
+  switch (S.page) {
+    case "a-dash": return renderAdminDash();
+    case "a-requests": return renderAdminRequests();
+    case "a-teachers": return renderAdminTeachers();
+    case "a-passwords": return renderAdminPasswords();
+    case "a-sms": return renderAdminSms();
+    case "t-dash": return renderTDash();
+    case "t-termcourse": return renderTermCourse();
+    case "t-works": return renderTWorks();
+    case "t-setup": return renderTSetup();
+    case "t-roster": return renderTRoster();
+    case "t-ledger": return renderTLedger();
+    case "t-stats": return renderTStats();
+    case "t-list": return renderTList();
+    case "t-profile": return renderTProfile();
+    case "s-home": return renderSHome();
+    case "s-detail": return renderSDetail();
+    case "s-grades": return renderSGrades();
+    case "s-profile": return renderSProfile();
+    case "register-teacher": return renderRegisterTeacher();
+    case "guide": return renderGuide();
+    case "login": return renderLogin();
+    default: return renderTDash();
+  }
+}
+function render() {
+  const root = document.getElementById("root");
+  if (S.page === "guide" || S.page === "register-teacher") root.innerHTML = pageBody();
+  else if (S.page === "login" || !S.role) root.innerHTML = renderLogin();
+  else root.innerHTML = renderShell(pageBody(), S.page);
+  document.title = `${PAGE_TITLES[S.page] || "课堂作业小助手"} · 课堂作业小助手 V3.0`;
+}
+function navigate(page, params) {
+  S.page = page; S.params = params || {};
+  if (page === "t-setup") S.setupDraft = null;
+  if (page === "s-detail") S.uploadFiles = [];
+  try { history.replaceState(null, "", "#" + page + (params && params.id ? "/" + params.id : "")); } catch (e) {}
+  window.scrollTo(0, 0);
+  render();
+}
+function loginAs(role, account) {
+  if (role === "admin") {
+    const a = SPEC.accounts.admin;
+    S.user = { role: "admin", id: a.id, account: a.account, name: a.name, no: "—", cls: "—", phone: a.phone };
+  } else if (role === "teacher") {
+    const t = teachersOf(account) || SPEC.accounts.teacher;
+    S.user = { role: "teacher", id: t.id, no: t.no || t.account, name: t.name, account: t.no || t.account, cls: "—", phone: t.phone };
+  } else {
+    const st = stu(account) || DB.students.find((s) => s.no === account) || stu(SPEC.accounts.students[0].id);
+    S.user = { role: "student", id: st.id, name: st.name, account: st.no, no: st.no, cls: st.cls };
+  }
+  S.role = role;
+  S.clock = "now";
+  S.filters = { term: "T-01", course: "C01", hw: "HW-03", status: "all", kw: "" };
+  S.statHw = "HW-03";
+  S.rosterCourse = "C01";
+  S.rosterHw = null;
+  S.pwdDraft = { value: "", phone: "", confirm: "" };
+  navigate(role === "admin" ? "a-dash" : role === "teacher" ? "t-dash" : "s-home");
+  toast(`已以${roleNameOf(role)}身份登录：${S.user.name}`, true);
+}
+
+
+/* ---- app-events.js ---- */
+/* ==========================================================================
+   课堂作业小助手 V3.0 — 事件委托 / 演示闭环 / 初始化
+   所有管理员、教师、学生页面、导航、按钮、审核、筛选、统计与上传删除均在此路由。
+   ========================================================================== */
+
+function addFiles(fileList) {
+  const ok = [], bad = [];
+  const allowed = SPEC.enums.allowedExt;
+  Array.from(fileList || []).forEach((f) => {
+    const ext = "." + (f.name.split(".").pop() || "").toLowerCase();
+    if (!allowed.includes(ext)) { bad.push(f.name + "（格式）"); return; }
+    if (f.size > SPEC.enums.maxFileMB * 1024 * 1024) { bad.push(f.name + "（>20MB）"); return; }
+    if (S.uploadFiles.length + ok.length >= SPEC.enums.maxFiles) { bad.push(f.name + "（超出 3 个）"); return; }
+    ok.push({ name: f.name, size: f.size || 0 });
+  });
+  S.uploadFiles = S.uploadFiles.concat(ok);
+  if (bad.length) toast("未加入：" + bad.join("、"));
+  if (ok.length) toast(`已加入 ${ok.length} 个文件，请确认提交`, true);
+  render();
+}
+
+/* 当前名单数组引用：课程名单或某次作业的单独名单 */
+function rosterTarget() {
+  if (S.rosterHw && DB.homeworkRosters[S.rosterHw]) return DB.homeworkRosters[S.rosterHw];
+  if (!DB.courseRosters[S.rosterCourse]) DB.courseRosters[S.rosterCourse] = [];
+  return DB.courseRosters[S.rosterCourse];
+}
+function ensureStudent(name, no, cls) {
+  let s = DB.students.find((x) => x.no === no);
+  if (!s) {
+    s = { id: "S" + String(DB.students.length + 1).padStart(2, "0"), name, no, cls };
+    DB.students.push(s);
+    DB.studentPasswords[s.id] = { current: no, default: no, updatedAt: "—", updatedBy: "系统默认" };
+    DB.studentPhones[s.id] = "";
+  }
+  return s;
+}
+function parseRoster(text) {
+  const lines = String(text).split(/\r?\n/).map((l) => l.trim()).filter(Boolean);
+  const added = [], skipped = [];
+  lines.forEach((line) => {
+    if (/姓名|name|学号|班级/i.test(line) && /[,，\t]/.test(line) && !/\d{6,}/.test(line)) return;
+    const parts = line.split(/[,，\t;；]+/).map((p) => p.trim()).filter(Boolean);
+    if (parts.length < 3) { skipped.push(line); return; }
+    const [name, no, cls] = parts;
+    const s = ensureStudent(name, no, cls);
+    const target = rosterTarget();
+    if (target.includes(s.id)) { skipped.push(no + "（名单中已存在）"); return; }
+    target.push(s.id); added.push(name);
+  });
+  saveDB();
+  toast(added.length ? `名单已导入 ${added.length} 人${skipped.length ? `，跳过 ${skipped.length} 行` : ""}` : "未解析到有效名单行", !!added.length);
+  render();
+}
+
+function handleClick(el, e) {
+  const a = el.dataset.act, id = el.dataset.id;
+  switch (a) {
+    /* ---- 登录 / 注册 / 导览（V3 统一账号，按账号识别角色） ---- */
+    case "demo-fill":
+      S.loginAccount = el.dataset.acc; S.loginPassword = el.dataset.pwd; render();
+      toast(`已填入账号 ${el.dataset.acc}`); break;
+    case "login-pwd": break;
+    case "login": {
+      const acc = String(S.loginAccount || "").trim(), pwd = String(S.loginPassword || "");
+      const role = roleByAccount(acc);
+      if (!acc) { toast("请输入账号（教师工号 / 学生学号 / 管理员账号）"); break; }
+      if (role === "admin") {
+        if (acc !== SPEC.accounts.admin.account || pwd !== SPEC.accounts.admin.password) { toast("管理员账号或密码错误"); break; }
+        loginAs("admin", acc); break;
+      }
+      if (role === "teacher") {
+        const t = teachersOf(acc);
+        if (!t) { toast("工号不存在：请先提交教师注册申请，或联系管理员开通"); break; }
+        if (t.status !== "active") { toast(`账号状态为「${SPEC.enums.teacherStatus[t.status]}」，暂不可登录；审核结果会短信通知`); break; }
+        if (t.password !== pwd) { toast("密码错误，请重新输入（演示教师密码：demo1234）"); break; }
+        loginAs("teacher", acc); break;
+      }
+      const st = DB.students.find((s) => s.no === acc) || stu(acc);
+      if (!st) { toast("学号不存在，请联系管理员核对名单"); break; }
+      const sp = (DB.studentPasswords[st.id] || {}).current || st.no;
+      if (sp !== pwd) { toast("密码错误：学生缺省密码为本人学号，或被管理员设置过特定密码"); break; }
+      loginAs("student", acc); break;
+    }
+    case "demo-pending":
+      S.loginAccount = "T2026003"; S.loginPassword = "demo1234"; render();
+      toast("已填入待审核工号 T2026003，点击登录可看到拦截提示"); break;
+    case "go-register": S.role = null; S.user = null; S.page = "register-teacher"; render(); break;
+    case "reg-field": break;
+    case "reg-submit": {
+      const d = S.regDraft;
+      if (!/^T\d{4,8}$/i.test(String(d.no).trim())) { toast("工号格式应为 T + 4~8 位数字，如 T2026006"); break; }
+      if (!d.name.trim() || !d.phone.trim() || !d.password.trim()) { toast("请填写姓名、手机号与初始密码"); break; }
+      if (!/^1\d{10}$/.test(String(d.phone).trim())) { toast("手机号应为 11 位数字"); break; }
+      if (DB.teachers.some((t) => t.no === d.no.trim())) { toast("该工号已存在，请更换或联系管理员"); break; }
+      DB.teachers.push({ id: d.no.trim(), no: d.no.trim(), name: d.name.trim(), phone: d.phone.trim(), password: d.password.trim(), status: "pending", source: "教师注册申请", appliedAt: nowStr(), reason: "" });
+      S.regDraft = { no: "", name: "", phone: "", password: "" };
+      saveDB(); render();
+      toast("注册申请已提交，等待管理员审核；审核结果将短信通知", true); break;
+    }
+    case "guide-login":
+      loginAs(el.dataset.role, el.dataset.role === "admin" ? "A2026001" : el.dataset.role === "teacher" ? "T2026001" : "20230304"); break;
+    case "guide": S.page = "guide"; window.scrollTo(0, 0); render(); break;
+    case "go-login": S.role = null; S.user = null; S.page = "login"; render(); break;
+    case "guide-goto": {
+      const p = el.dataset.page;
+      if (p === "login" || p === "guide" || p === "register-teacher") { S.role = null; S.user = null; navigate(p); break; }
+      const wantRole = p.startsWith("a-") ? "admin" : p.startsWith("t-") ? "teacher" : "student";
+      if (S.role !== wantRole) loginAs(wantRole, wantRole === "admin" ? "A2026001" : wantRole === "teacher" ? "T2026001" : "20230304");
+      navigate(p); break;
+    }
+    case "logout": S.role = null; S.user = null; S.page = "login"; render(); toast("已退出登录"); break;
+    case "reset":
+      DB = freshDB(); saveDB(); S.clock = "now"; S.uploadFiles = []; S.setupDraft = null;
+      S.filters = { term: "T-01", course: "C01", hw: "HW-03", status: "all", kw: "" };
+      S.statHw = "HW-03"; S.rosterCourse = "C01"; S.rosterHw = null;
+      S.statFilter = "on_time"; S.ledgerTab = "all"; S.pwdDraft = { value: "", phone: "", confirm: "" };
+      render(); toast("已重置为初始示例数据", true); break;
+
+    /* ---- 全局筛选与导航 ---- */
+    case "nav": navigate(el.dataset.page); break;
+    case "scope-hw":
+      S.filters.hw = id; S.statHw = id; render();
+      toast(`已切换到「${hw(id).name}」`); break;
+    case "scope": case "roster-scope": case "stat-scope": case "pwd-scope": break;
+    case "goto-roster":
+      S.rosterCourse = el.dataset.course; S.rosterHw = null; navigate("t-roster"); break;
+    case "goto-admin-pwd":
+      if (S.role !== "admin") { toast("学生密码由管理员维护，已切换到管理员视角演示"); loginAs("admin", "A2026001"); }
+      navigate("a-passwords"); break;
+    case "clock": {
+      S.clock = el.dataset.c; render();
+      toast(S.clock === "after"
+        ? "演示时钟已推进到 11-16 09:00，超过关闭时间的作业已呈现「到时自动关闭」"
+        : "演示时钟已回到 2026-11-10 15:36");
+      break;
+    }
+    case "export": toast(`已生成「${el.dataset.what}」导出预览（原型演示，不产生真实文件下载）`, true); break;
+    case "noop": break;
+
+    /* ---- 管理员：审核与账号 ---- */
+    case "goto-review": navigate("a-requests"); break;
+    case "approve-teacher": {
+      const t = teachersOf(id); if (!t) break;
+      t.status = "active"; t.source = "教师注册审核通过";
+      saveDB(); render();
+      const tpl = SPEC.smsTemplates.approve;
+      const content = `您已通过审批，现在可以使用课堂作业小助手了，您的登录号是工号 ${t.no}，初始密码是 ${t.password}。请登录后及时修改密码。`;
+      openSmsConfirm(t, "approve", content, tpl.note + " 该教师审核已通过，账号已启用；发送短信告知登录号与初始密码，或取消稍后在台账「通知」中发送。");
+      break;
+    }
+    case "reject-teacher": {
+      const t = teachersOf(id); if (!t) break;
+      modal("驳回注册申请", `<p style="font-size:13px;color:var(--ink-soft);line-height:1.9">驳回 <b>${esc(t.name)}</b>（${esc(t.no)}）后，系统将以短信告知原因。请填写驳回原因：</p>
+        <div class="field"><label>驳回原因</label><input class="input" id="reject-reason" value="工号信息有误，请核对后重新提交"></div>`,
+        `<button class="btn" data-act="modal-close">取消</button><button class="btn btn-danger" data-act="confirm-reject" data-id="${id}">确认驳回并发送短信</button>`);
+      break;
+    }
+    case "confirm-reject": {
+      const t = teachersOf(id); if (!t) break;
+      const inp = document.getElementById("reject-reason");
+      const reason = (inp && inp.value.trim()) || "信息有误，请联系教务核实";
+      t.status = "rejected"; t.reason = reason;
+      smsSend(t.phone, t.name, "reject", `您的教师注册申请未通过。原因：${reason}。`);
+      closeModal(); render(); toast(`已驳回 ${t.name}，短信已说明原因`, true); break;
+    }
+    case "teacher-add":
+      modal("后台直接添加教师", `<div class="form-grid">
+        <div class="field"><label>工号</label><input class="input mono" id="ta-no" placeholder="T2026009"></div>
+        <div class="field"><label>姓名</label><input class="input" id="ta-name" placeholder="教师姓名"></div>
+        <div class="field"><label>手机号</label><input class="input mono" id="ta-phone" placeholder="13800001234"></div>
+        <div class="field"><label>初始密码</label><input class="input mono" id="ta-pwd" value="demo1234"></div>
+      </div><p class="muted" style="font-size:12px">保存后账号状态为「已启用」，可口头告知教师登录。</p>`,
+      `<button class="btn" data-act="modal-close">取消</button><button class="btn btn-primary" data-act="teacher-save">保存并开通</button>`);
+      break;
+    case "teacher-save": {
+      const g = (x) => (document.getElementById(x) || {}).value || "";
+      const no = g("ta-no").trim(), name = g("ta-name").trim(), phone = g("ta-phone").trim(), pwd = g("ta-pwd").trim();
+      if (!/^T\d{4,8}$/i.test(no) || !name || !pwd) { toast("请填写有效的工号、姓名与初始密码"); break; }
+      if (DB.teachers.some((t) => t.no === no)) { toast("该工号已存在"); break; }
+      const nt = { id: no, no, name, phone, password: pwd, status: "active", source: "后台直接添加", appliedAt: nowStr(), reason: "" };
+      DB.teachers.push(nt);
+      closeModal(); saveDB(); render();
+      const content = `管理员已为您开通教师账号，登录号是您的工号 ${no}，初始密码是 ${pwd}，请登录后及时修改密码。`;
+      openSmsConfirm(nt, "direct", content, "教师账号已开通；可发送短信告知登录号与初始密码，或取消（口头告知）。");
+      break;
+    }
+    case "teacher-import": {
+      const lines = String(S.batchText).split(/\r?\n/).map((l) => l.trim()).filter(Boolean);
+      let n = 0; const bad = [];
+      lines.forEach((line) => {
+        if (/工号|姓名|手机号|no,name/i.test(line)) return;
+        const p = line.split(/[,，\t]+/).map((x) => x.trim());
+        if (p.length < 4 || !/^T\d{4,8}$/i.test(p[0])) { bad.push(line); return; }
+        if (DB.teachers.some((t) => t.no === p[0])) { bad.push(p[0] + "（重复）"); return; }
+        DB.teachers.push({ id: p[0], no: p[0], name: p[1], phone: p[2], password: p[3], status: "active", source: "后台批量导入", appliedAt: nowStr(), reason: "" });
+        n++;
+      });
+      S.batchText = ""; saveDB(); render();
+      toast(bad.length ? `已导入 ${n} 人，跳过 ${bad.length} 行（${bad.slice(0, 2).join("、")}）` : `已导入 ${n} 位教师账号`, !!n); break;
+    }
+    case "teacher-notify": {
+      const t = teachersOf(id); if (!t) break;
+      const content = `您已通过审批，现在可以使用课堂作业小助手了，您的登录号是工号 ${t.no}，初始密码是 ${t.password}。请登录后及时修改密码。`;
+      openSmsConfirm(t, "direct", content, "在弹窗中编辑要发送给该教师的短信，确认后写入短信通知记录；也可取消不发送。");
+      break;
+    }
+    /* ---- 短信确认弹窗 / 删除（V3） ---- */
+    case "sms-send-confirm": {
+      const t = teachersOf(id); if (!t) break;
+      const ta = document.getElementById("sms-content");
+      const content = (ta && ta.value.trim()) || SPEC.smsTemplates.approve.content;
+      smsSend(t.phone, t.name, el.dataset.type || "direct", content);
+      closeModal(); render(); toast(`短信已发送给 ${t.name}（已写入通知记录）`, true); break;
+    }
+    case "sms-cancel": closeModal(); toast("已取消发送，未产生短信记录"); break;
+    case "sms-del": {
+      const i = DB.smsLog.findIndex((m) => m.id === id);
+      if (i < 0) break;
+      DB.smsLog.splice(i, 1); saveDB(); render(); toast("短信记录已删除", true); break;
+    }
+
+    /* ---- 管理员：学生密码 ---- */
+    case "pwd-default": {
+      const s = stu(id); if (!s) break;
+      DB.studentPasswords[id] = { current: s.no, default: s.no, updatedAt: nowStr(), updatedBy: "管理员 " + S.user.name };
+      saveDB(); render(); toast(`已将 ${s.name} 的密码重置为学号 ${s.no}`, true); break;
+    }
+    case "pwd-custom": {
+      const s = stu(id); if (!s) break;
+      S.adminPwdId = id;
+      modal("设置特定密码", `<p style="font-size:13px;color:var(--ink-soft)">为 <b>${esc(s.name)}</b>（${esc(s.no)}）设置特定登录密码：</p>
+        <div class="field"><label>新密码</label><input class="input mono" id="admin-pwd" value="Stu@2026"></div>
+        <label class="muted" style="font-size:12px"><input type="checkbox" id="admin-pwd-sms" checked> 同时生成短信通知记录</label>`,
+        `<button class="btn" data-act="modal-close">取消</button><button class="btn btn-primary" data-act="pwd-save" data-id="${id}">保存密码</button>`);
+      break;
+    }
+    case "pwd-save": {
+      const s = stu(id); if (!s) break;
+      const inp = document.getElementById("admin-pwd");
+      const pwd = (inp && inp.value.trim()) || "";
+      if (pwd.length < 6) { toast("密码至少 6 位"); break; }
+      DB.studentPasswords[id] = { current: pwd, default: s.no, updatedAt: nowStr(), updatedBy: "管理员 " + S.user.name };
+      if ((document.getElementById("admin-pwd-sms") || {}).checked && DB.studentPhones[id]) {
+        smsSend(DB.studentPhones[id], s.name, "reset", `管理员已重置您的登录密码，请及时登录并妥善保管。`);
+      }
+      closeModal(); render(); toast(`已为 ${s.name} 设置特定密码`, true); break;
+    }
+
+    /* ---- 学期课程（V3） ---- */
+    case "tc-save": {
+      const c = course(S.tcCourse), n = courseStudents(S.tcCourse).length;
+      toast(`核对通过：${term(S.tcTerm).label} · ${c.name}（${c.code}）· 名单 ${n} 人，配置已保存`, true); break;
+    }
+
+    /* ---- 教师端 ---- */
+    case "open-work":
+      if (S.role === "teacher") { DB.focusWorkId = id; S.filters.hw = id; S.statHw = id; saveDB(); navigate("t-ledger"); }
+      else navigate("s-detail", { id });
+      break;
+    case "open-setup": S.setupId = id; navigate("t-setup"); break;
+    case "set-focus":
+      DB.focusWorkId = id; S.filters.hw = id; saveDB(); render();
+      toast(`已将「${hw(id).name}」设为本次作业，台账与统计同步切换`, true); break;
+    case "close-work": {
+      const h = hw(id), mode = el.dataset.mode;
+      if (mode === "manual") {
+        h.status = "closed_manual"; h.closeMode = "manual"; h.closedAt = nowStr();
+        toast(`「${h.name}」已手动关闭，关闭时间 ${h.closedAt} 已留痕`, true);
+      } else {
+        h.status = "closed_auto"; h.closeMode = "auto"; h.closedAt = h.closeAt;
+        toast(`「${h.name}」已模拟到时自动关闭（${h.closeAt}）`, true);
+      }
+      saveDB(); render(); break;
+    }
+    case "close-setup": {
+      const h = hw(S.setupDraft && S.setupDraft.id);
+      if (!h) { toast("请先保存新建作业，再执行手动关闭"); break; }
+      h.status = "closed_manual"; h.closeMode = "manual"; h.closedAt = nowStr();
+      S.setupDraft = clone(h); saveDB(); render(); toast("已手动关闭该作业", true); break;
+    }
+    case "toggle-late":
+      S.setupDraft.allowLate = !S.setupDraft.allowLate; render();
+      toast(S.setupDraft.allowLate ? "已允许关闭后补交" : "已关闭补交通道（关闭后不可提交）"); break;
+    case "roster-mode": {
+      const m = el.dataset.m; S.setupDraft.rosterMode = m;
+      if (m === "single" && !(DB.homeworkRosters[S.setupDraft.id] || []).length) {
+        DB.homeworkRosters[S.setupDraft.id] = (DB.courseRosters[S.setupDraft.courseId] || []).slice();
+        saveDB();
+      }
+      if (m === "course") { delete DB.homeworkRosters[S.setupDraft.id]; saveDB(); }
+      render(); toast(m === "single" ? "已切换为单次作业单独名单（已复制课程名单）" : "已恢复使用课程名单"); break;
+    }
+    case "term-field": break;
+    case "course-field": break;
+    case "term-add": {
+      const v = String(S.termDraft || "").trim();
+      if (v.length < 4) { toast("请输入学期标识，如 2027-2028-1"); break; }
+      if (DB.terms.some((t) => t.name === v)) { toast("该学期已存在"); break; }
+      DB.terms.push({ id: "T-" + String(DB.terms.length + 1).padStart(2, "0"), name: v, label: v + " 学期", active: false });
+      S.termDraft = ""; saveDB(); render(); toast(`已添加学期 ${v}`, true); break;
+    }
+    case "course-add": {
+      const d = S.courseDraft;
+      if (!d.name.trim()) { toast("请填写课程名称"); break; }
+      const cid = "C" + String(DB.courses.length + 1).padStart(2, "0");
+      const ownerTerm = S.page === "t-termcourse" ? S.tcTerm : (S.setupDraft ? S.setupDraft.termId : S.filters.term);
+      DB.courses.push({ id: cid, name: d.name.trim(), code: d.code.trim() || ("GEN-" + DB.courses.length), termId: ownerTerm, teacher: S.user.name });
+      DB.courseRosters[cid] = [];
+      if (S.setupDraft) S.setupDraft.courseId = cid;
+      S.tcCourse = cid; S.rosterCourse = cid; S.courseDraft = { name: "", code: "" };
+      saveDB(); render(); toast(`已添加课程「${d.name.trim()}」并创建空名单`, true); break;
+    }
+    case "save-setup": {
+      const d = S.setupDraft;
+      if (!d || !String(d.name).trim()) { toast("请填写课堂作业名称"); break; }
+      if (ts(d.closeAt) <= ts(d.openAt)) { toast("关闭时间必须晚于开放时间"); break; }
+      if (d._isNew) {
+        const nid = "HW-U" + String(DB.homeworks.length + 1).padStart(2, "0");
+        const nh = { ...d, id: nid, seq: DB.homeworks.filter((x) => x.courseId === d.courseId).length + 1 };
+        delete nh._isNew; delete nh.rosterMode;
+        DB.homeworks.push(nh); DB.submissions[nid] = {}; DB.focusWorkId = nid;
+        S.filters.hw = nid; S.statHw = nid;
+        if (d.rosterMode === "course") delete DB.homeworkRosters[nid];
+        S.setupDraft = null; saveDB(); navigate("t-works");
+        toast(`新作业「${nh.name}」已创建，名单口径：${d.rosterMode === "single" ? "单独名单" : "课程名单"}`, true);
+      } else {
+        const i = DB.homeworks.findIndex((x) => x.id === d.id);
+        DB.homeworks[i] = { ...DB.homeworks[i], ...d };
+        delete DB.homeworks[i].rosterMode;
+        if (d.rosterMode === "course") delete DB.homeworkRosters[d.id];
+        S.setupDraft = null; saveDB(); navigate("t-works");
+        toast("作业设置已保存，台账与统计按新口径重算", true);
+      }
+      break;
+    }
+    case "roster-add": {
+      const d = S.rosterDraft;
+      if (!d.name.trim() || !d.no.trim() || !d.cls.trim()) { toast("请填写姓名、学号、班级"); break; }
+      const s = ensureStudent(d.name.trim(), d.no.trim(), d.cls.trim());
+      const target = rosterTarget();
+      if (target.includes(s.id)) { toast("该学生已在本名单中"); break; }
+      target.push(s.id);
+      S.rosterDraft = { name: "", no: "", cls: "" }; saveDB(); render();
+      toast(`已添加 ${s.name}，当前名单 ${target.length} 人`, true); break;
+    }
+    case "roster-del": {
+      const target = rosterTarget();
+      const i = target.indexOf(id);
+      if (i < 0) break;
+      target.splice(i, 1); saveDB(); render();
+      toast(`已将 ${stu(id).name} 移出本名单（账号仍保留）`, true); break;
+    }
+    case "ledger-tab": S.ledgerTab = el.dataset.t; render(); break;
+    case "stat-click": S.statFilter = el.dataset.f; navigate("t-list"); break;
+    case "stat-hw": S.statHw = id; S.filters.hw = id; navigate("t-stats"); break;
+
+    /* ---- 个人中心 ---- */
+    case "profile-field": break;
+    case "profile-save": {
+      const d = S.pwdDraft;
+      if (S.role === "teacher") {
+        const t = teachersOf(S.user.account);
+        if (!t) break;
+        if (!d.value || d.value !== t.password) { toast("当前密码不正确"); break; }
+        if (d.confirm && d.confirm.length < 6) { toast("新密码至少 6 位"); break; }
+        if (d.confirm) t.password = d.confirm;
+        if (d.phone) { t.phone = d.phone; S.user.phone = d.phone; }
+      } else {
+        const sid = S.user.id, p = DB.studentPasswords[sid] || {};
+        if (!d.value || d.value !== (p.current || S.user.account)) { toast("当前密码不正确"); break; }
+        if (d.confirm && d.confirm.length < 6) { toast("新密码至少 6 位"); break; }
+        if (d.confirm) DB.studentPasswords[sid] = { ...p, current: d.confirm, updatedAt: nowStr(), updatedBy: "本人（个人中心）" };
+        if (d.phone) DB.studentPhones[sid] = d.phone;
+      }
+      S.pwdDraft = { value: "", phone: "", confirm: "" };
+      saveDB(); render(); toast("个人中心修改已保存", true); break;
+    }
+
+    /* ---- 学生端 ---- */
+    case "clear-filter": S.filters = { term: "T-01", course: "C01", hw: "HW-03", status: "all", kw: "" }; render(); break;
+    /* V3 上传修复：点击上传区显式唤起文件选择器，不依赖 label[for] 隐式关联 */
+    case "pick-file": {
+      const inp = document.getElementById("hw-file");
+      if (inp) inp.click();
+      break;
+    }
+    case "file-remove": S.uploadFiles.splice(Number(el.dataset.i), 1); render(); break;
+    case "do-submit": {
+      const h = hw(id); if (!h || !S.user) break;
+      if (effStatus(h) === "not_started") { toast("作业尚未开放，暂不可提交"); break; }
+      const existRec = recOf(h.id, S.user.id);
+      if (existRec && existRec.files && existRec.files.length) { toast("已存在提交记录，关闭前可先删除再重交"); break; }
+      if (!S.uploadFiles.length) { toast("请先选择要提交的文件"); break; }
+      const closed = isClosed(h);
+      if (closed && !h.allowLate) { toast("教师已关闭补交通道，无法提交"); break; }
+      DB.submissions[h.id] = DB.submissions[h.id] || {};
+      DB.submissions[h.id][S.user.id] = {
+        state: closed ? "late" : "on_time",
+        at: nowStr(),
+        files: S.uploadFiles.map((f) => f.name),
+      };
+      S.uploadFiles = []; saveDB(); render();
+      toast(closed
+        ? `提交成功：已按「补交」记录，计 +${h.scoreLate} 分；关闭后不可删除或重交`
+        : `提交成功：已按「正常提交」记录，计 +${h.scoreOnTime} 分`, true);
+      break;
+    }
+    case "del-submit": {
+      const h = hw(id); if (!h || !S.user) break;
+      if (isClosed(h)) { toast("作业已关闭，禁止删除与重新提交"); break; }
+      if (DB.submissions[h.id]) delete DB.submissions[h.id][S.user.id];
+      saveDB(); render(); toast("已删除提交，请重新上传文件完成重交", true); break;
+    }
+
+    /* ---- 弹层 ---- */
+    case "modal-close": closeModal(); break;
+    case "modal-mask": if (e.target === el) closeModal(); break;
+    default: break;
+  }
+}
+
+document.addEventListener("click", (e) => {
+  const el = e.target.closest("[data-act]");
+  if (!el || el.disabled || el.classList.contains("disabled")) return;
+  handleClick(el, e);
+});
+
+/* 表单输入：只更新状态，避免每次击键重建 DOM 导致失焦 */
+document.addEventListener("input", (e) => {
+  const el = e.target, a = el.dataset.act, k = el.dataset.k;
+  if (a === "setup-field") {
+    let v = el.value;
+    if (el.type === "datetime-local") v = dtBack(v);
+    if (el.type === "number") v = Number(v);
+    S.setupDraft[k] = v;
+  } else if (a === "roster-field") S.rosterDraft[k] = el.value;
+  else if (a === "reg-field") S.regDraft[k] = el.value;
+  else if (a === "term-field") S.termDraft = el.value;
+  else if (a === "course-field") S.courseDraft[k] = el.value;
+  else if (a === "batch-field") S.batchText = el.value;
+  else if (a === "profile-field") S.pwdDraft[k] = el.value;
+  else if (a === "login-pwd") S.loginPassword = el.value;
+  else if (a === "login-account") S.loginAccount = el.value;
+  else if (a === "search") {
+    S.filters.kw = el.value;
+    render();
+    const n = document.querySelector('[data-act="search"]');
+    if (n) { n.focus(); try { n.setSelectionRange(n.value.length, n.value.length); } catch (err) {} }
+  }
+});
+
+/* 选择型控件：change 时重建视图以刷新联动选项 */
+document.addEventListener("change", (e) => {
+  const el = e.target, a = el.dataset.act, k = el.dataset.k;
+  if (a === "setup-field") {
+    if (k === "termId") {
+      const first = courseOfTerm(el.value)[0];
+      S.setupDraft.courseId = first ? first.id : "C01";
+    }
+    render();
+  } else if (a === "scope") {
+    S.filters[k] = el.value;
+    if (k === "term") {
+      const first = courseOfTerm(el.value)[0];
+      S.filters.course = first ? first.id : "C01";
+      S.rosterCourse = S.filters.course;
+    }
+    if (k === "course") S.rosterCourse = el.value;
+    if (k === "hw") S.statHw = el.value;
+    const hws = homeworksOf(S.filters.term, S.filters.course);
+    if (!hws.some((h) => h.id === S.filters.hw)) S.filters.hw = hws.length ? hws[0].id : "all";
+    render();
+  } else if (a === "roster-scope") {
+    if (k === "term") { S.filters.term = el.value; S.rosterCourse = (courseOfTerm(el.value)[0] || {}).id || "C01"; }
+    if (k === "course") S.rosterCourse = el.value;
+    if (k === "hw") S.rosterHw = el.value || null;
+    render();
+  } else if (a === "stat-scope") {
+    if (k === "term") { S.filters.term = el.value; S.filters.course = (courseOfTerm(el.value)[0] || {}).id || "C01"; }
+    if (k === "course") S.filters.course = el.value;
+    if (k === "hw") S.statHw = el.value;
+    const hws = homeworksOf(S.filters.term, S.filters.course);
+    if (!hws.some((h) => h.id === S.filters.hw)) S.filters.hw = hws.length ? hws[0].id : "all";
+    render();
+  } else if (a === "pwd-scope") {
+    if (k === "term") { S.filters.term = el.value; S.rosterCourse = (courseOfTerm(el.value)[0] || {}).id || "C01"; }
+    if (k === "course") S.rosterCourse = el.value;
+    render();
+  } else if (a === "filter") {
+    S.filters[k] = el.value;
+    if (k === "term") {
+      const first = courseOfTerm(el.value)[0];
+      S.filters.course = first ? first.id : "C01";
+    }
+    render();
+  } else if (a === "file-pick") addFiles(el.files);
+  else if (a === "roster-file") {
+    const f = el.files && el.files[0];
+    if (!f) return;
+    if (S.page === "t-termcourse") S.rosterCourse = S.tcCourse;
+    const reader = new FileReader();
+    reader.onload = (ev) => parseRoster(String(ev.target.result || ""));
+    reader.onerror = () => toast("名单文件读取失败");
+    reader.readAsText(f, "UTF-8");
+  }
+  /* V3 学期课程模块：切换学期/课程 */
+  else if (a === "tc-scope") {
+    if (k === "term") { S.tcTerm = el.value; S.tcCourse = (courseOfTerm(el.value)[0] || {}).id || "C01"; S.rosterCourse = S.tcCourse; }
+    if (k === "course") { S.tcCourse = el.value; S.rosterCourse = el.value; }
+    render();
+  }
+});
+
+/* 拖拽上传 */
+document.addEventListener("dragover", (e) => {
+  const z = e.target.closest("[data-dropzone]");
+  if (z) { e.preventDefault(); z.classList.add("drag"); }
+});
+document.addEventListener("dragleave", (e) => {
+  const z = e.target.closest("[data-dropzone]");
+  if (z) z.classList.remove("drag");
+});
+document.addEventListener("drop", (e) => {
+  const z = e.target.closest("[data-dropzone]");
+  if (!z) return;
+  e.preventDefault(); z.classList.remove("drag");
+  addFiles(e.dataTransfer.files);
+});
+document.addEventListener("keydown", (e) => {
+  if (e.key === "Escape" && S.modal) { closeModal(); return; }
+  const z = e.target.closest && e.target.closest('[data-act="pick-file"]');
+  if (z && (e.key === "Enter" || e.key === " ")) {
+    e.preventDefault();
+    const inp = document.getElementById("hw-file");
+    if (inp) inp.click();
+  }
+});
+
+/* 启动：从登录页进入；演示数据保存在本地，重新登录即可继续 */
+render();
+
+</script>
+</body>
+</html>
