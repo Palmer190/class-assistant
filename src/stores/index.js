@@ -333,6 +333,10 @@ export const useAppStore = defineStore('app', {
 
     addHomework(draft) {
       const d = draft || {}
+      // EX-10：关闭时间必须晚于开放时间，否则拒绝保存。
+      const openAt = String(d.openAt ?? SPEC.demoNow)
+      const closeAt = String(d.closeAt ?? '2026-12-31 23:59')
+      if (closeAt <= openAt) throw new Error('关闭时间必须晚于开放时间（EX-10）')
       const id = nextId('HW-', this.DB.homeworks)
       const courseId = d.courseId || this.DB.courses[0]?.id || ''
       const termId = d.termId || this.DB.courses.find((c) => c.id === courseId)?.termId || this.DB.terms[0]?.id || ''

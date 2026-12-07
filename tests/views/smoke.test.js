@@ -1,7 +1,8 @@
 // tests/views/smoke.test.js — Task 5: 路由守卫 + 通用组件挂载
 import { describe, it, expect, vi } from 'vitest'
-import { mount } from '@vue/test-utils'
+import { mount, flushPromises } from '@vue/test-utils'
 import { createPinia, setActivePinia } from 'pinia'
+import { useAppStore } from '../../src/stores/index.js'
 
 describe('Task 5 view-layer foundation', () => {
   it('guest cannot reach teacher route', async () => {
@@ -248,5 +249,88 @@ describe('Task 8 teacher dash and term/course views', () => {
     s.addCourse('T-01','测试课程','TEST-1')
     const c = s.DB.courses.find(c=>c.code==='TEST-1')
     expect(s.DB.courseRosters[c.id]).toEqual([])
+  })
+})
+
+// Task 9: 教师作业管理、设置与名单
+describe('Task 9 teacher works, setup and roster', () => {
+  it('setup page has no term/course creation blocks (FR-17)', async () => {
+    const router = (await import('../../src/router/index.js')).default
+    const S = (await import('../../src/views/teacher/TSetup.vue')).default
+    const w = mount(S, { global:{ plugins:[router, createPinia()] } })
+    expect(w.text()).toContain('名单来源')
+    expect(w.text()).not.toContain('新增学期')
+    expect(w.text()).not.toContain('保存前核对')
+  })
+  it('close time before open time is rejected', () => {
+    setActivePinia(createPinia())
+    const s = useAppStore()
+    expect(()=>s.addHomework({ name:'X', openAt:'2026-11-10 10:00', closeAt:'2026-11-09 10:00' })).toThrow()
+  })
+  it('works page close actions write terminal modes and clock toggle is labelled', async () => {
+    const router = (await import('../../src/router/index.js')).default
+    const W = (await import('../../src/views/teacher/TWorks.vue')).default
+    const pinia = createPinia(); setActivePinia(pinia)
+    const w = mount(W, { global:{ plugins:[router, pinia] } })
+    const store = useAppStore(pinia)
+    expect(w.text()).toContain('未开始')
+    expect(w.text()).toContain('已关闭·手动')
+
+    const hw04 = w.find('[data-hw="HW-04"]')
+    await hw04.find('[data-act="close-manual"]').trigger('click')
+    expect(store.DB.homeworks.find(h => h.id === 'HW-04').status).toBe('closed_manual')
+    expect(store.DB.homeworks.find(h => h.id === 'HW-04').closeMode).toBe('manual')
+
+    const hwcs = w.find('[data-hw="HW-CS-02"]')
+    await hwcs.find('[data-act="close-auto"]').trigger('click')
+    const closed = store.DB.homeworks.find(h => h.id === 'HW-CS-02')
+    expect(closed.status).toBe('closed_auto')
+    expect(closed.closeMode).toBe('auto')
+
+    await w.find('[data-act="clock"]').trigger('click')
+    expect(w.find('[data-act="clock"]').text()).toContain('after')
+  })
+  it('setup roster-source switch copies course roster then clears the override', async () => {
+    const router = (await import('../../src/router/index.js')).default
+    const S = (await import('../../src/views/teacher/TSetup.vue')).default
+    const pinia = createPinia(); setActivePinia(pinia)
+    const w = mount(S, { global:{ plugins:[router, pinia] } })
+    const store = useAppStore(pinia)
+    const courseIds = store.DB.courseRosters[store.DB.courses[0].id]
+    const sourceSelect = w.findAll('select')[2]
+    await sourceSelect.setValue('override')
+    expect(store.DB.homeworkRosters.__draft__).toEqual(courseIds)
+    await sourceSelect.setValue('course')
+    expect(store.DB.homeworkRosters.__draft__).toBeUndefined()
+  })
+  it('roster skips duplicate 学号, keeps account on removal and counts upload', async () => {
+    const router = (await import('../../src/router/index.js')).default
+    const R = (await import('../../src/views/teacher/TRoster.vue')).default
+    const UZ = (await import('../../src/components/UploadZone.vue')).default
+    const pinia = createPinia(); setActivePinia(pinia)
+    const w = mount(R, { global:{ plugins:[router, pinia] } })
+    const store = useAppStore(pinia)
+    expect(w.text()).toContain('••••')
+
+    const form = w.find('form.form-row')
+    const inputs = form.findAll('input')
+    await inputs[0].setValue('20230101')
+    await inputs[1].setValue('重复学生')
+    await form.trigger('submit')
+    expect(store.toast).toContain('已跳过')
+    expect(store.DB.students.length).toBe(12)
+
+    const before = store.DB.students.length
+    await w.find('[data-act="remove"]').trigger('click')
+    expect(store.DB.courseRosters.C01.length).toBe(11)
+    expect(store.DB.students.length).toBe(before)
+    expect(store.DB.studentPasswords.S01).toBeTruthy()
+
+    w.findComponent(UZ).vm.$emit('files', [{
+      name: 'list.csv',
+      text: async () => '学号,姓名,班级\n20230102,重复,班级\n20230113,新增甲,计科2301\n20230114,新增乙,计科2301'
+    }])
+    await flushPromises()
+    expect(w.find('[data-act="upload-result"]').text()).toContain('成功 2，跳过 1')
   })
 })
