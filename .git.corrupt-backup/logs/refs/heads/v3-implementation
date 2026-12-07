@@ -1,9 +1,0 @@
-0000000000000000000000000000000000000000 5235d76a11c1097c30c609ea9615b42ea65f414b Course Demo <demo@course.local> 1796633022 +0800	branch: Created from HEAD
-5235d76a11c1097c30c609ea9615b42ea65f414b f69ce3e72a270e964e39122a6f9b45949b106f09 Course Demo <demo@course.local> 1796634986 +0800	commit: feat: scaffold Vue3+Vite+Pinia project with design tokens
-f69ce3e72a270e964e39122a6f9b45949b106f09 3923f95e07af2e88da19ebc0855327f6d56589c1 Course Demo <demo@course.local> 1796635666 +0800	commit: fix: pristine test output and build config
-3923f95e07af2e88da19ebc0855327f6d56589c1 2e40906ce8a626d11f9eb8a208f6d614adff6254 Course Demo <demo@course.local> 1796636580 +0800	commit: feat: seed data and account utils
-2e40906ce8a626d11f9eb8a208f6d614adff6254 6d6ebb6e250cc3d1cee1e498fc062fccefa993b9 Course Demo <demo@course.local> 1796637492 +0800	commit: fix: add EX-16 hint assertions and anchor maskPhone
-6d6ebb6e250cc3d1cee1e498fc062fccefa993b9 a52769dda2bbdbdb3172e623a33bba23d79a1330 Course Demo <demo@course.local> 1796637981 +0800	commit: feat: state machine and scoring utils with tests
-a52769dda2bbdbdb3172e623a33bba23d79a1330 4b97304a07404d0778e6c2ed1fc73f630d99bff7 Course Demo <demo@course.local> 1796638393 +0800	commit: feat: sms templates and Pinia store with behavior tests
-4b97304a07404d0778e6c2ed1fc73f630d99bff7 aa64b24eac8790c266a37b32cefee6e677ad17df Course Demo <demo@course.local> 1796638872 +0800	commit: fix: preserve EX-16 hint and always generate reset SMS
-aa64b24eac8790c266a37b32cefee6e677ad17df e7a9ca966a5760238822859f27396b4b63111f4c Course Demo <demo@course.local> 1796639596 +0800	commit: feat: router guards, persistence and shared components
