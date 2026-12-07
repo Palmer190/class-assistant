@@ -7,6 +7,11 @@ import { useAppStore } from '../stores/index.js'
 import Login from '../views/public/Login.vue'
 import RegisterTeacher from '../views/public/RegisterTeacher.vue'
 import Guide from '../views/public/Guide.vue'
+import ADash from '../views/admin/ADash.vue'
+import ARequests from '../views/admin/ARequests.vue'
+import ATeachers from '../views/admin/ATeachers.vue'
+import APasswords from '../views/admin/APasswords.vue'
+import ASms from '../views/admin/ASms.vue'
 
 // 视图页由后续任务逐个落地；此处以统一的占位组件承接路由，
 // 后续任务只需把对应记录的 component 换成真实页面即可。
@@ -32,11 +37,21 @@ const publicViews = {
   guide: Guide
 }
 
+// Task 7：管理员五页接入真实视图；教师/学生页仍由 Placeholder 承接。
+const adminViews = {
+  'a-dash': ADash,
+  'a-requests': ARequests,
+  'a-teachers': ATeachers,
+  'a-passwords': APasswords,
+  'a-sms': ASms
+}
+const realViews = { ...publicViews, ...adminViews }
+
 const pageRoutes = SPEC.pages.map((page) => ({
   path: `/${page.id}`,
   name: page.id,
-  component: publicViews[page.id] || Placeholder,
-  props: publicViews[page.id] ? undefined : { title: page.title },
+  component: realViews[page.id] || Placeholder,
+  props: realViews[page.id] ? undefined : { title: page.title },
   meta: { roles: [page.role], title: page.title, nav: page.nav }
 }))
 

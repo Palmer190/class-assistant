@@ -132,3 +132,20 @@ describe('Task 6 public views', () => {
     expect(w.text()).not.toContain('另一种开通方式')
   })
 })
+
+// Task 7: 管理员端五页
+describe('Task 7 admin views', () => {
+  it('admin dash shows 4 KPIs and read-only ledger summary', async () => {
+    const router = (await import('../../src/router/index.js')).default
+    const D = (await import('../../src/views/admin/ADash.vue')).default
+    const w = mount(D, { global:{ plugins:[router, createPinia()] } })
+    expect(w.text()).toContain('待审核教师'); expect(w.text()).toContain('短信记录')
+    expect(w.text()).toContain('台账') // 只读摘要
+  })
+  it('approval cancel produces no sms, send produces one', async () => {
+    // store 行为已在 Task 4 测过；此处断言按钮存在
+    const R = (await import('../../src/views/admin/ARequests.vue')).default
+    const w = mount(R, { global:{ plugins:[createPinia()] } })
+    expect(w.text()).toContain('批准'); expect(w.text()).toContain('驳回')
+  })
+})

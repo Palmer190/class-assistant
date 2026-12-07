@@ -216,6 +216,22 @@ export const useAppStore = defineStore('app', {
       this.toast = '教师账号已开通'
     },
 
+    // 教师台账「通知」（FR-31）：仅留痕，不改变账号状态；取消时页面不调用本动作。
+    notifyTeacher(id, smsText) {
+      const t = this.DB.teachers.find((x) => x.id === id || x.no === id)
+      if (!t) {
+        this.toast = '教师不存在'
+        return
+      }
+      appendSms(this.DB, {
+        to: t.phone,
+        teacher: t.name,
+        type: 'direct',
+        content: smsText || buildSms('direct', { no: t.no }).content
+      })
+      this.toast = '已发送并留下短信记录'
+    },
+
     batchImport(text) {
       let ok = 0
       let skipped = 0
