@@ -381,3 +381,35 @@ describe('Task 9 teacher works, setup and roster', () => {
     expect(Object.prototype.hasOwnProperty.call(store.DB.homeworkRosters, '__draft__')).toBe(false)
   })
 })
+
+// Task 10: 教师台账、统计、名单详情与个人中心
+describe('Task 10 teacher ledger, stats, list and profile', () => {
+  it('ledger shows 12 people and 45 points with drill-down tabs', async () => {
+    const router = (await import('../../src/router/index.js')).default
+    const L = (await import('../../src/views/teacher/TLedger.vue')).default
+    const w = mount(L, { global: { plugins: [router, createPinia()] } })
+    expect(w.text()).toContain('正常提交'); expect(w.text()).toContain('补交'); expect(w.text()).toContain('未交')
+    expect(w.text()).toContain('45')
+  })
+
+  it('profile rejects wrong current password', () => {
+    setActivePinia(createPinia())
+    const s = useAppStore()
+    s.login('T2026001', 'demo1234') // 教师本人会话（EX-12）
+    expect(s.updateProfile({ password: 'newpass2026' }, 'wrong')).toBe(false)
+    expect(s.updateProfile({ password: 'newpass2026' }, 'demo1234')).toBe(true)
+  })
+
+  it('stats and profile views mount and teacher routes leave the placeholder', async () => {
+    const router = (await import('../../src/router/index.js')).default
+    for (const name of ['t-ledger', 't-stats', 't-list', 't-profile']) {
+      expect(router.resolve('/' + name).matched[0].components.default.name).not.toBe('PagePlaceholder')
+    }
+    const S = (await import('../../src/views/teacher/TStats.vue')).default
+    const Li = (await import('../../src/views/teacher/TList.vue')).default
+    const P = (await import('../../src/views/teacher/TProfile.vue')).default
+    expect(mount(S, { global: { plugins: [router, createPinia()] } }).text()).toContain('全部作业汇总')
+    expect(mount(Li, { global: { plugins: [router, createPinia()] } }).text()).toContain('学号')
+    expect(mount(P, { global: { plugins: [router, createPinia()] } }).text()).toContain('当前密码')
+  })
+})

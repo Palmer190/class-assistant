@@ -17,6 +17,10 @@ import TTermCourse from '../views/teacher/TTermCourse.vue'
 import TWorks from '../views/teacher/TWorks.vue'
 import TSetup from '../views/teacher/TSetup.vue'
 import TRoster from '../views/teacher/TRoster.vue'
+import TLedger from '../views/teacher/TLedger.vue'
+import TStats from '../views/teacher/TStats.vue'
+import TList from '../views/teacher/TList.vue'
+import TProfile from '../views/teacher/TProfile.vue'
 
 // 视图页由后续任务逐个落地；此处以统一的占位组件承接路由，
 // 后续任务只需把对应记录的 component 换成真实页面即可。
@@ -43,7 +47,8 @@ const publicViews = {
 }
 
 // Task 7：管理员五页接入真实视图；Task 8：教师工作台与学期课程接入真实视图，
-// Task 9：作业管理 / 设置 / 名单接入真实视图；其余教师/学生页仍由 Placeholder 承接。
+// Task 9：作业管理 / 设置 / 名单接入真实视图；Task 10：台账 / 统计 / 名单详情 / 个人中心接入真实视图。
+// 其余学生页仍由 Placeholder 承接。
 const adminViews = {
   'a-dash': ADash,
   'a-requests': ARequests,
@@ -56,7 +61,11 @@ const teacherViews = {
   't-termcourse': TTermCourse,
   't-works': TWorks,
   't-setup': TSetup,
-  't-roster': TRoster
+  't-roster': TRoster,
+  't-ledger': TLedger,
+  't-stats': TStats,
+  't-list': TList,
+  't-profile': TProfile
 }
 const realViews = { ...publicViews, ...adminViews, ...teacherViews }
 
