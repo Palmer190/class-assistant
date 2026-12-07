@@ -144,8 +144,9 @@ describe('Task 7 admin views', () => {
   })
   it('approval cancel produces no sms, send produces one', async () => {
     // store 行为已在 Task 4 测过；此处断言按钮存在
+    const router = (await import('../../src/router/index.js')).default
     const R = (await import('../../src/views/admin/ARequests.vue')).default
-    const w = mount(R, { global:{ plugins:[createPinia()] } })
+    const w = mount(R, { global:{ plugins:[router, createPinia()] } })
     expect(w.text()).toContain('批准'); expect(w.text()).toContain('驳回')
   })
 })
