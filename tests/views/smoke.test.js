@@ -1,0 +1,134 @@
+// tests/views/smoke.test.js — Task 5: 路由守卫 + 通用组件挂载
+import { describe, it, expect, vi } from 'vitest'
+import { mount } from '@vue/test-utils'
+import { createPinia, setActivePinia } from 'pinia'
+
+describe('Task 5 view-layer foundation', () => {
+  it('guest cannot reach teacher route', async () => {
+    const { default: router } = await import('../../src/router/index.js')
+    expect(router.resolve('/t-dash').meta.roles).toContain('teacher')
+  })
+
+  it('UploadZone is a label wrapping input so any click opens picker', async () => {
+    const { mount } = await import('@vue/test-utils')
+    const UZ = (await import('../../src/components/UploadZone.vue')).default
+    const w = mount(UZ)
+    expect(w.element.tagName).toBe('LABEL')
+    expect(w.find('input[type=file]').exists()).toBe(true)
+  })
+
+  it('router exposes 21 named page routes with role metadata', async () => {
+    const { default: router } = await import('../../src/router/index.js')
+    const pages = router.getRoutes().filter((r) => r.name && !String(r.name).includes('pathMatch'))
+    expect(pages.length).toBe(21)
+    expect(pages.every((r) => r.path === `/${r.name}`)).toBe(true)
+    expect(pages.every((r) => Array.isArray(r.meta.roles) && r.meta.roles.length === 1)).toBe(true)
+    expect(router.resolve('/login').meta.roles).toContain('public')
+  })
+
+  it('guard sends guest to login and wrong role to its own home', async () => {
+    const { default: router } = await import('../../src/router/index.js')
+    const { useAppStore } = await import('../../src/stores/index.js')
+    setActivePinia(createPinia())
+    const store = useAppStore()
+    await router.push('/t-dash')
+    expect(router.currentRoute.value.path).toBe('/login')
+    store.S = { role: 'teacher', id: 'T2026001', name: '李文渊' }
+    await router.push('/a-dash')
+    expect(router.currentRoute.value.path).toBe('/t-dash')
+    await router.push('/t-dash')
+    expect(router.currentRoute.value.path).toBe('/t-dash')
+    store.S = null
+  })
+
+  it('UploadZone emits the FileList and reacts to Enter/Space', async () => {
+    const UZ = (await import('../../src/components/UploadZone.vue')).default
+    const w = mount(UZ)
+    const input = w.find('input[type=file]')
+    expect(w.element.getAttribute('tabindex')).toBe('0')
+    const clickSpy = vi.spyOn(input.element, 'click').mockImplementation(() => {})
+    await w.trigger('keydown.enter')
+    await w.trigger('keydown.space')
+    expect(clickSpy).toHaveBeenCalledTimes(2)
+    const fake = { length: 1, 0: { name: 'a.pdf' } }
+    Object.defineProperty(input.element, 'files', { configurable: true, value: fake })
+    await input.trigger('change')
+    expect(w.emitted('files')[0][0]).toBe(fake)
+  })
+
+  it('ScopeFilter has three selects and v-model hw sum option', async () => {
+    const SF = (await import('../../src/components/ScopeFilter.vue')).default
+    const w = mount(SF, {
+      props: { modelValue: { term: '', course: '', hw: 'all' } },
+      global: { plugins: [createPinia()] }
+    })
+    expect(w.findAll('select').length).toBe(3)
+    expect(w.text()).toContain('全部作业（汇总）')
+    await w.findAll('select')[2].setValue('HW-03')
+    expect(w.emitted('update:modelValue')[0][0].hw).toBe('HW-03')
+  })
+
+  it('LedgerTable renders register rows with stamp states', async () => {
+    const LT = (await import('../../src/components/LedgerTable.vue')).default
+    const rows = [{
+      studentId: 'S01', no: '20230101', name: '陈一诺', cls: '计科2301',
+      state: 'on_time', at: '2026-11-09 20:14', files: ['a.pdf'], score: 10
+    }]
+    const w = mount(LT, { props: { rows } })
+    expect(w.text()).toContain('序号')
+    expect(w.text()).toContain('01')
+    expect(w.text()).toContain('正常提交')
+    expect(w.find('.stamp__block').exists()).toBe(true)
+  })
+
+  it('Modal honors v-model and footer slot; Toast shows store text', async () => {
+    const Modal = (await import('../../src/components/Modal.vue')).default
+    const Toast = (await import('../../src/components/Toast.vue')).default
+    setActivePinia(createPinia())
+    const m = mount(Modal, {
+      props: { modelValue: true, title: '短信确认' },
+      slots: { footer: '<button>发送</button>' }
+    })
+    expect(m.text()).toContain('发送')
+    await m.find('.modal__close').trigger('click')
+    expect(m.emitted('update:modelValue')[0][0]).toBe(false)
+    const { useAppStore } = await import('../../src/stores/index.js')
+    useAppStore().toast = '操作成功'
+    const t = mount(Toast)
+    expect(t.text()).toContain('操作成功')
+    t.unmount()
+  })
+
+  it('persists deep DB changes and resetDemo clears the key', async () => {
+    const { DB_KEY, useAppStore } = await import('../../src/stores/index.js')
+    localStorage.clear()
+    setActivePinia(createPinia())
+    const s = useAppStore()
+    s.initPersistence()
+    expect(localStorage.getItem(DB_KEY)).toBeTruthy()
+    s.DB.teachers[0].name = '持久化测试教师'
+    expect(JSON.parse(localStorage.getItem(DB_KEY)).teachers[0].name).toBe('持久化测试教师')
+    s.resetDemo()
+    expect(JSON.parse(localStorage.getItem(DB_KEY)).teachers[0].name).toBe('李文渊')
+    setActivePinia(createPinia())
+    expect(useAppStore().DB.teachers[0].name).toBe('李文渊')
+    localStorage.clear()
+  })
+})
+
+// Task 6: 公共页面（Login / RegisterTeacher / Guide）
+describe('Task 6 public views', () => {
+  it('login page has single account field and three quick-fill links', async () => {
+    const router = (await import('../../src/router/index.js')).default
+    const Login = (await import('../../src/views/public/Login.vue')).default
+    const w = mount(Login, { global: { plugins:[router, createPinia()] } })
+    expect(w.findAll('input[type=text]').length).toBe(1)
+    expect(w.text()).toContain('填教师'); expect(w.text()).toContain('填学生'); expect(w.text()).toContain('填管理员')
+  })
+  it('register page hides legacy blocks (FR-33)', async () => {
+    const R = (await import('../../src/views/public/RegisterTeacher.vue')).default
+    const w = mount(R, { global:{ plugins:[createPinia()] } })
+    expect(w.text()).not.toContain('当前待审核申请')
+    expect(w.text()).not.toContain('另一种开通方式')
+  })
+})

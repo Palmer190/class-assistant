@@ -1,0 +1,20 @@
+:root {
+  --paper: #F6F2E8;
+  --surface: #FFFCF5;
+  --ink: #211F1A;
+  --inkSoft: #4A463D;
+  --muted: #7A756A;
+  --line: #DCD4C2;
+  --accent: #C2452D;
+  --green: #2C6A4B;
+  --ochre: #B07A22;
+  --red: #C2452D;
+  --sidebar: #211F1A;
+  --sidebarText: #F0EBDF;
+}
+
+body {
+  margin: 0;
+  background: var(--paper);
+  color: var(--ink);
+}
