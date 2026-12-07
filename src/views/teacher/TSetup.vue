@@ -93,7 +93,7 @@
 </template>
 
 <script setup>
-import { computed, reactive, ref, watch } from 'vue'
+import { computed, onUnmounted, reactive, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useAppStore } from '../../stores/index.js'
 import { SPEC } from '../../data/seed.js'
@@ -153,6 +153,8 @@ function load() {
     draft.allowLate = h.allowLate !== false
     source.value = Object.prototype.hasOwnProperty.call(store.DB.homeworkRosters, h.id) ? 'override' : 'course'
   } else {
+    // 新建作业不继承上一次未保存的临时覆盖，避免其他课程/旧名单泄漏。
+    delete store.DB.homeworkRosters[DRAFT_KEY]
     courseId.value = String(route.query.course || store.DB.courses[0]?.id || '')
     termId.value = String(route.query.term || store.DB.terms[0]?.id || '')
     draft.name = ''
@@ -167,6 +169,11 @@ function load() {
 }
 watch(hwId, load, { immediate: true })
 
+// 未保存就离开时清掉临时覆盖，避免离开后 persisted DB 中出现孤儿名单。
+onUnmounted(() => {
+  if (!editing.value) delete store.DB.homeworkRosters[DRAFT_KEY]
+})
+
 function onCourseChange() {
   // 课程变化时，未保存的单独名单预览跟随新课程名单重建。
   if (source.value === 'override' && !editing.value) {
@@ -177,7 +184,10 @@ function onCourseChange() {
 function onSourceChange() {
   const key = rosterKey.value
   if (source.value === 'override') {
-    if (!Object.prototype.hasOwnProperty.call(store.DB.homeworkRosters, key)) {
+    // 新建作业每次切换都按当前课程名单重新复制，不复用可能残留的 __draft__。
+    if (!editing.value) {
+      store.DB.homeworkRosters[DRAFT_KEY] = [...(store.DB.courseRosters[courseId.value] || [])]
+    } else if (!Object.prototype.hasOwnProperty.call(store.DB.homeworkRosters, key)) {
       store.DB.homeworkRosters[key] = [...(store.DB.courseRosters[courseId.value] || [])]
     }
     store.toast = '已复制课程名单为本次作业单独名单'
@@ -252,7 +262,7 @@ function go(name) {
 .field { display: flex; flex-direction: column; gap: 6px; font-size: 12px; font-weight: 600; }
 .field > span { color: var(--inkSoft); }
 .field--wide { grid-column: 1 / -1; }
-.input { width: 100%; padding: 9px 10px; border: 1px solid var(--line); background: #fff; color: var(--ink); font: inherit; font-size: 13px; }
+.input { width: 100%; padding: 9px 10px; border: 1px solid var(--line); background: var(--surface); color: var(--ink); font: inherit; font-size: 13px; }
 .input-num { width: 100px; }
 .score-row { display: flex; flex-wrap: wrap; gap: 18px; }
 .score-row label { display: flex; flex-direction: column; gap: 6px; font-size: 12px; font-weight: 400; }

@@ -54,6 +54,21 @@ function nextId(prefix, list) {
   return `${prefix}${String(Math.max(0, ...nums) + 1).padStart(3, '0')}`
 }
 
+// 只建立/复用学生账号（含缺省密码与手机号条目），不写入任何名单。
+// 课程名单与单次作业名单各自决定如何收录返回的 id，互不污染。
+function ensureStudent(db, name, no, cls) {
+  let stu = db.students.find((s) => s.no === no)
+  if (!stu) {
+    stu = { id: nextId('S', db.students), no, name, cls }
+    db.students.push(stu)
+    db.studentPasswords[stu.id] = {
+      current: no, default: no, updatedAt: '—', updatedBy: '系统默认'
+    }
+    db.studentPhones[stu.id] = ''
+  }
+  return stu
+}
+
 function appendSms(db, payload) {
   const record = {
     id: nextId('SMS-', db.smsLog),
@@ -375,17 +390,14 @@ export const useAppStore = defineStore('app', {
       this.toast = '课程已新增'
     },
 
+    // 仅建/复用学生账号并返回 id，不触碰任何名单（单次作业独立名单使用）。
+    addStudent(name, no, cls) {
+      return ensureStudent(this.DB, name, no, cls).id
+    },
+
     addRosterStudent(courseId, name, no, cls) {
       if (!this.DB.courseRosters[courseId]) this.DB.courseRosters[courseId] = []
-      let stu = this.DB.students.find((s) => s.no === no)
-      if (!stu) {
-        stu = { id: nextId('S', this.DB.students), no, name, cls }
-        this.DB.students.push(stu)
-        this.DB.studentPasswords[stu.id] = {
-          current: no, default: no, updatedAt: '—', updatedBy: '系统默认'
-        }
-        this.DB.studentPhones[stu.id] = ''
-      }
+      const stu = ensureStudent(this.DB, name, no, cls)
       const roster = this.DB.courseRosters[courseId]
       if (!roster.includes(stu.id)) roster.push(stu.id)
       this.toast = '已添加到名单'

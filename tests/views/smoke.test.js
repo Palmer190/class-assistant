@@ -333,4 +333,51 @@ describe('Task 9 teacher works, setup and roster', () => {
     await flushPromises()
     expect(w.find('[data-act="upload-result"]').text()).toContain('成功 2，跳过 1')
   })
+  it('hw-roster add only writes homeworkRosters, never the course roster', async () => {
+    const router = (await import('../../src/router/index.js')).default
+    const R = (await import('../../src/views/teacher/TRoster.vue')).default
+    const pinia = createPinia(); setActivePinia(pinia)
+    const w = mount(R, { global:{ plugins:[router, pinia] } })
+    const store = useAppStore(pinia)
+    const selects = w.findAll('select')
+    await selects[2].setValue('hw')     // 名单类型 → 单次作业
+    await w.findAll('select')[3].setValue('HW-04')
+
+    const beforeCourse = [...store.DB.courseRosters.C01]
+    const form = w.find('form.form-row')
+    const inputs = form.findAll('input')
+    await inputs[0].setValue('20230115')
+    await inputs[1].setValue('独立名单同学')
+    await form.trigger('submit')
+
+    const added = store.DB.students.find(s => s.no === '20230115')
+    expect(added).toBeTruthy()
+    expect(store.DB.homeworkRosters['HW-04']).toContain(added.id)
+    expect(store.DB.courseRosters.C01).toEqual(beforeCourse)
+    expect(store.DB.studentPasswords[added.id].current).toBe('20230115')
+
+    // Minor：换课程后原作业失效，hw 选择应清空。
+    await w.findAll('select')[1].setValue('C02')
+    expect(w.findAll('select')[3].element.value).toBe('')
+  })
+  it('setup draft override is removed on unmount and re-copied on re-entry', async () => {
+    const router = (await import('../../src/router/index.js')).default
+    const S = (await import('../../src/views/teacher/TSetup.vue')).default
+    const pinia = createPinia(); setActivePinia(pinia)
+    const w = mount(S, { global:{ plugins:[router, pinia] } })
+    const store = useAppStore(pinia)
+    const courseId = store.DB.courses[0].id
+    await w.findAll('select')[2].setValue('override')
+    expect(store.DB.homeworkRosters.__draft__).toEqual(store.DB.courseRosters[courseId])
+    w.unmount()
+    expect(Object.prototype.hasOwnProperty.call(store.DB.homeworkRosters, '__draft__')).toBe(false)
+
+    // 再次进入新建态：按当前课程名单重新复制，不泄漏旧名单。
+    store.DB.courseRosters[courseId] = ['S01']
+    const w2 = mount(S, { global:{ plugins:[router, pinia] } })
+    await w2.findAll('select')[2].setValue('override')
+    expect(store.DB.homeworkRosters.__draft__).toEqual(['S01'])
+    w2.unmount()
+    expect(Object.prototype.hasOwnProperty.call(store.DB.homeworkRosters, '__draft__')).toBe(false)
+  })
 })

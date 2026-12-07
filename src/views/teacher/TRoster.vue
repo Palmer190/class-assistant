@@ -22,7 +22,7 @@
         </label>
         <label class="filter-item">
           <span>课程</span>
-          <select v-model="courseId">
+          <select v-model="courseId" @change="onCourseChange">
             <option value="">请选择课程</option>
             <option v-for="c in courses" :key="c.id" :value="c.id">{{ c.name }}（{{ c.code }}）</option>
           </select>
@@ -152,6 +152,10 @@ function onTermChange() {
   }
   if (rosterType.value === 'hw' && !homeworks.value.some((h) => h.id === hwId.value)) hwId.value = ''
 }
+function onCourseChange() {
+  // 换课程后原作业已不在范围内，清掉避免跨课程查看/改写单独名单。
+  if (rosterType.value === 'hw' && !homeworks.value.some((h) => h.id === hwId.value)) hwId.value = ''
+}
 function passwordOf(stu) {
   return store.DB.studentPasswords[stu.id]?.current || ''
 }
@@ -173,6 +177,21 @@ const newNo = ref('')
 const newName = ref('')
 const newCls = ref('')
 
+// 课程名单沿用 addRosterStudent；单次作业只建账号，名单写入调用方持有的独立数组。
+function ensureStudentForView(name, no, cls) {
+  if (rosterType.value === 'course') {
+    const key = courseKey()
+    if (!key) {
+      store.toast = '请先选择课程'
+      return null
+    }
+    store.addRosterStudent(key, name, no, cls)
+  } else {
+    store.addStudent(name, no, cls)
+  }
+  return store.DB.students.find((s) => s.no === no) || null
+}
+
 function addOne() {
   const no = newNo.value.trim()
   const name = newName.value.trim()
@@ -191,14 +210,9 @@ function addOne() {
     store.toast = `学号 ${no} 已在名单中，已跳过`
     return
   }
-  const key = courseKey()
-  if (!key) {
-    store.toast = '请先选择课程'
-    return
-  }
-  store.addRosterStudent(key, name, no, newCls.value.trim())
-  const stu = store.DB.students.find((s) => s.no === no)
-  if (stu && !roster.includes(stu.id)) roster.push(stu.id)
+  const stu = ensureStudentForView(name, no, newCls.value.trim())
+  if (!stu) return
+  if (!roster.includes(stu.id)) roster.push(stu.id)
   newNo.value = ''
   newName.value = ''
   newCls.value = ''
@@ -228,11 +242,6 @@ async function onFiles(files) {
     store.toast = rosterType.value === 'course' ? '请先选择课程' : '请先选择作业'
     return
   }
-  const key = courseKey()
-  if (!key) {
-    store.toast = '请先选择课程'
-    return
-  }
   let text = ''
   if (typeof file.text === 'function') {
     text = await file.text()
@@ -258,9 +267,12 @@ async function onFiles(files) {
       skipped += 1
       return
     }
-    store.addRosterStudent(key, name, no, cls || '')
-    const stu = store.DB.students.find((s) => s.no === no)
-    if (stu && !roster.includes(stu.id)) roster.push(stu.id)
+    const stu = ensureStudentForView(name, no, cls || '')
+    if (!stu) {
+      skipped += 1
+      return
+    }
+    if (!roster.includes(stu.id)) roster.push(stu.id)
     ok += 1
   })
   uploadResult.value = { ok, skipped }
