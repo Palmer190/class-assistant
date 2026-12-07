@@ -12,6 +12,8 @@ import ARequests from '../views/admin/ARequests.vue'
 import ATeachers from '../views/admin/ATeachers.vue'
 import APasswords from '../views/admin/APasswords.vue'
 import ASms from '../views/admin/ASms.vue'
+import TDash from '../views/teacher/TDash.vue'
+import TTermCourse from '../views/teacher/TTermCourse.vue'
 
 // 视图页由后续任务逐个落地；此处以统一的占位组件承接路由，
 // 后续任务只需把对应记录的 component 换成真实页面即可。
@@ -37,7 +39,8 @@ const publicViews = {
   guide: Guide
 }
 
-// Task 7：管理员五页接入真实视图；教师/学生页仍由 Placeholder 承接。
+// Task 7：管理员五页接入真实视图；Task 8：教师工作台与学期课程接入真实视图，
+// 其余教师/学生页仍由 Placeholder 承接。
 const adminViews = {
   'a-dash': ADash,
   'a-requests': ARequests,
@@ -45,7 +48,11 @@ const adminViews = {
   'a-passwords': APasswords,
   'a-sms': ASms
 }
-const realViews = { ...publicViews, ...adminViews }
+const teacherViews = {
+  't-dash': TDash,
+  't-termcourse': TTermCourse
+}
+const realViews = { ...publicViews, ...adminViews, ...teacherViews }
 
 const pageRoutes = SPEC.pages.map((page) => ({
   path: `/${page.id}`,

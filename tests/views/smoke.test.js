@@ -227,3 +227,26 @@ describe('Task 7 admin views', () => {
     expect(store.DB.smsLog.length).toBe(before - 1)
   })
 })
+
+// Task 8: 教师工作台与学期课程
+describe('Task 8 teacher dash and term/course views', () => {
+  it('teacher dash has 4 quick icons in header and no card section', async () => {
+    const router = (await import('../../src/router/index.js')).default
+    const D = (await import('../../src/views/teacher/TDash.vue')).default
+    const w = mount(D, { global:{ plugins:[router, createPinia()] } })
+    expect(w.text()).toContain('作业管理与关闭')
+    expect(w.text()).toContain('提交统计图表')
+    expect(w.text()).toContain('学生名单')
+    expect(w.text()).toContain('配置作业')
+    expect(w.text()).not.toContain('快捷操作')
+  })
+  it('new course auto-creates empty roster', async () => {
+    const { setActivePinia, createPinia } = await import('pinia')
+    setActivePinia(createPinia())
+    const { useAppStore } = await import('../../src/stores/index.js')
+    const s = useAppStore()
+    s.addCourse('T-01','测试课程','TEST-1')
+    const c = s.DB.courses.find(c=>c.code==='TEST-1')
+    expect(s.DB.courseRosters[c.id]).toEqual([])
+  })
+})
