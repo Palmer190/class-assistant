@@ -48,7 +48,7 @@
       <section v-if="missingItems.length" class="card">
         <div class="card-head">
           <h2>未交作业 · 去补交</h2>
-          <span class="muted">{{ missingItems.length }} 项（已扣 {{ missingPenalty }} 分）</span>
+          <span class="muted">{{ missingItems.length }} 项（已扣 {{ missingDeduction }} 分）</span>
         </div>
         <ul class="missing-list">
           <li v-for="item in missingItems" :key="item.hw.id">
@@ -99,6 +99,7 @@ const items = computed(() =>
 const total = computed(() => items.value.reduce((n, item) => n + item.score, 0))
 const missingItems = computed(() => items.value.filter((item) => item.kind === 'missing'))
 const missingPenalty = computed(() => missingItems.value.reduce((n, item) => n + item.score, 0))
+const missingDeduction = computed(() => Math.abs(missingPenalty.value))
 
 function termLabel(id) {
   const t = store.DB.terms.find((x) => x.id === id)

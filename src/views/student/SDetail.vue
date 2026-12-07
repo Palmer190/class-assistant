@@ -42,7 +42,7 @@
               支持扩展名 {{ allowedExtLabel }}；单个文件不超过 {{ maxFileMB }}MB；最多 {{ maxFiles }} 个文件。
             </p>
 
-            <div v-if="!canSubmitNow" class="notice">
+            <div v-if="!canSubmitEntry" class="notice">
               作业未开始，或教师关闭后未开放补交，当前不可提交。
             </div>
             <UploadZone
@@ -74,7 +74,7 @@
 
             <div class="actions">
               <button
-                v-if="canSubmitNow"
+                v-if="canSubmitEntry"
                 type="button"
                 class="btn btn-primary"
                 data-act="confirm"
@@ -128,6 +128,8 @@ const isClosed = computed(() => String(status.value).startsWith('closed'))
 const canSubmitNow = computed(() => (hw.value ? canSubmit(hw.value, 'now', hw.value.allowLate) : false))
 const editable = computed(() => (hw.value ? canEditSubmit(hw.value, 'now') : false))
 const mySub = computed(() => (store.DB.submissions[hwId.value] || {})[me.value.id])
+// 关闭后已有补交记录时只保留只读展示，不再给出上传/确认入口（store 守卫之外的一层 UI 门禁）。
+const canSubmitEntry = computed(() => canSubmitNow.value && !(isClosed.value && !!mySub.value))
 const myState = computed(() => {
   if (mySub.value) return mySub.value.state
   if (!hw.value) return 'not_submitted'
@@ -153,7 +155,7 @@ const confirmLabel = computed(() =>
 const pending = ref([])
 
 function onFiles(list) {
-  if (!list || !list.length || !canSubmitNow.value) return
+  if (!list || !list.length || !canSubmitEntry.value) return
   const accepted = []
   for (const file of Array.from(list)) {
     const name = String(file?.name || '')
@@ -184,7 +186,7 @@ function removePending(index) {
 }
 
 function confirmSubmit() {
-  if (!canSubmitNow.value) {
+  if (!canSubmitEntry.value) {
     store.toast = '当前不可提交'
     return
   }

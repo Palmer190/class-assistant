@@ -13,7 +13,7 @@
       </tr>
     </thead>
     <tbody>
-      <tr v-for="(row, i) in rows" :key="row.studentId || i">
+      <tr v-for="(row, i) in rows" :key="keyOf(row, i)">
         <td class="ledger-table__seq">{{ String(i + 1).padStart(2, '0') }}</td>
         <td class="mono">{{ row.no }}</td>
         <td>{{ row.name }}</td>
@@ -33,9 +33,16 @@
 <script setup>
 import StatusBadge from './StatusBadge.vue'
 
-defineProps({
-  rows: { type: Array, default: () => [] }
+const props = defineProps({
+  rows: { type: Array, default: () => [] },
+  // 默认按学号；汇总模式（TList）同一学生跨多份作业，需传复合 key 或函数。
+  rowKey: { type: [String, Function], default: 'studentId' }
 })
+
+function keyOf(row, i) {
+  const k = typeof props.rowKey === 'function' ? props.rowKey(row, i) : row?.[props.rowKey]
+  return k === undefined || k === null || k === '' ? i : k
+}
 </script>
 
 <style scoped>

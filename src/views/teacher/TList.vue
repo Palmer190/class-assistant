@@ -41,7 +41,7 @@
           <span class="card-head__meta">{{ sourceLabel }}</span>
         </div>
         <div class="table-scroll">
-          <LedgerTable :rows="rows" />
+          <LedgerTable :rows="rows" :row-key="(row) => `${row.hwId || ''}:${row.studentId}`" />
         </div>
         <p class="footnote">
           当前筛选：{{ stateLabel }} · {{ rows.length }} 人次 · 得分合计 {{ scoreSum }}

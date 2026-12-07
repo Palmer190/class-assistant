@@ -101,9 +101,6 @@ const filteredCourses = computed(() => {
 })
 watch(() => filters.value.term, () => { filters.value.course = '' })
 
-function isClosed(hw) {
-  return hw.status === 'closed_manual' || hw.status === 'closed_auto'
-}
 function myStateOf(hw) {
   const sub = (store.DB.submissions[hw.id] || {})[me.value.id]
   if (sub) return sub.state

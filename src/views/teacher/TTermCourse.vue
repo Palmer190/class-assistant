@@ -166,7 +166,7 @@ function submitTerm() {
   checked.value = false
 }
 
-const courseTerm = ref('')
+const courseTerm = ref(store.DB.terms.find((t) => t.active)?.id || store.DB.terms[0]?.id || '')
 const courseName = ref('')
 const courseCode = ref('')
 const selectedTerm = computed(() =>
@@ -255,7 +255,7 @@ function checkAndSave() {
 .form-row { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 12px; padding: 14px 18px; border-top: 1px solid var(--line); }
 .field { display: flex; flex-direction: column; gap: 6px; font-size: 12px; font-weight: 600; }
 .field span { color: var(--inkSoft); }
-.input { min-width: 150px; padding: 8px 10px; border: 1px solid var(--line); background: #fff; color: var(--ink); font: inherit; font-size: 13px; }
+.input { min-width: 150px; padding: 8px 10px; border: 1px solid var(--line); background: var(--surface); color: var(--ink); font: inherit; font-size: 13px; }
 .btn { cursor: pointer; border: 1px solid var(--ink); padding: 9px 14px; background: var(--surface); color: var(--ink); font: inherit; font-size: 13px; }
 .btn-primary { background: var(--ink); color: var(--sidebarText); }
 .btn-sm { padding: 5px 10px; font-size: 12px; }

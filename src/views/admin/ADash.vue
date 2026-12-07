@@ -7,7 +7,9 @@
         title="管理员总览"
         desc="教师账号治理、注册审核、学生密码管理与短信通知留痕"
       >
-        <button type="button" class="btn btn-primary" @click="go('/a-requests')">去审核（{{ store.pendingCount }}）</button>
+        <template #actions>
+          <button type="button" class="btn btn-primary" @click="go('/a-requests')">去审核（{{ store.pendingCount }}）</button>
+        </template>
       </PageHead>
 
       <div class="kpi-grid">
