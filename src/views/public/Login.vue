@@ -166,8 +166,8 @@ const homeworkCount = SPEC.homeworks.length
 .lp-top { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
 .lp-stamp { color: var(--muted); font-size: 12px; letter-spacing: 0.08em; }
 .lp-head { margin: 28px 0 6px; font-family: "Songti SC", serif; font-size: 30px; }
-.lp-sub { margin: 0; color: var(--ink-soft); font-size: 14px; }
-.lp-rule { margin: 16px 0 24px; padding: 10px 12px; border-left: 3px solid var(--accent); background: var(--paper); color: var(--ink-soft); font-size: 12px; }
+.lp-sub { margin: 0; color: var(--inkSoft); font-size: 14px; }
+.lp-rule { margin: 16px 0 24px; padding: 10px 12px; border-left: 3px solid var(--accent); background: var(--paper); color: var(--inkSoft); font-size: 12px; }
 .field { margin-bottom: 20px; }
 .field label { display: block; margin-bottom: 6px; font-size: 13px; font-weight: 600; }
 .input {

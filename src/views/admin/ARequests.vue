@@ -53,6 +53,7 @@
 
       <Modal v-model="smsOpen" :title="`发送短信通知 · ${smsTitle}`">
         <p class="modal-meta">接收人：<b>{{ smsTarget?.name }}</b> · 手机号：<span class="mono">{{ maskPhone(smsTarget?.phone) }}</span></p>
+        <p class="muted small">关闭（×）视为放弃本次操作：账号状态不变，也不产生短信记录。</p>
         <label class="field">
           <span>短信内容（可编辑）</span>
           <textarea v-model="smsText" class="input" rows="5"></textarea>
@@ -146,7 +147,7 @@ function confirmReject() {
 .table-scroll { overflow-x: auto; }
 .reg { width: 100%; border-collapse: collapse; font-size: 13px; }
 .reg th, .reg td { padding: 10px 12px; border-bottom: 1px solid var(--line); text-align: left; }
-.reg th { background: var(--paper); color: var(--ink-soft); font-size: 12px; font-weight: 600; white-space: nowrap; }
+.reg th { background: var(--paper); color: var(--inkSoft); font-size: 12px; font-weight: 600; white-space: nowrap; }
 .reg tbody tr:hover { background: var(--paper); }
 .row-actions { white-space: nowrap; }
 .empty { padding: 28px; color: var(--muted); text-align: center; }

@@ -135,6 +135,18 @@ describe('Task 6 public views', () => {
 
 // Task 7: 管理员端五页
 describe('Task 7 admin views', () => {
+  function findButton(wrapper, text) {
+    const found = wrapper.findAll('button').find((b) => b.text().trim() === text)
+    if (!found) throw new Error(`button not found: ${text}`)
+    return found
+  }
+  // 每项行为测试独占一个新 pinia，避免上一项的账号/短信状态泄漏。
+  function freshPinia() {
+    const pinia = createPinia()
+    setActivePinia(pinia)
+    return pinia
+  }
+
   it('admin dash shows 4 KPIs and read-only ledger summary', async () => {
     const router = (await import('../../src/router/index.js')).default
     const D = (await import('../../src/views/admin/ADash.vue')).default
@@ -142,11 +154,76 @@ describe('Task 7 admin views', () => {
     expect(w.text()).toContain('待审核教师'); expect(w.text()).toContain('短信记录')
     expect(w.text()).toContain('台账') // 只读摘要
   })
+
   it('approval cancel produces no sms, send produces one', async () => {
-    // store 行为已在 Task 4 测过；此处断言按钮存在
+    // 锁定视图接线：弹窗「取消」「确认发送」分别走 store 的 send=false / send=true。
+    const pinia = freshPinia()
     const router = (await import('../../src/router/index.js')).default
+    const { useAppStore } = await import('../../src/stores/index.js')
     const R = (await import('../../src/views/admin/ARequests.vue')).default
-    const w = mount(R, { global:{ plugins:[router, createPinia()] } })
-    expect(w.text()).toContain('批准'); expect(w.text()).toContain('驳回')
+    const w = mount(R, { global:{ plugins:[router, pinia] } })
+    const store = useAppStore(pinia)
+    const before = store.smsCount
+
+    await findButton(w, '批准').trigger('click')
+    expect(w.find('textarea').element.value).toContain('登录号')
+    await findButton(w, '取消').trigger('click')
+    expect(store.smsCount).toBe(before)
+    expect(store.DB.teachers.find((t) => t.no === 'T2026003').status).toBe('active')
+
+    await findButton(w, '批准').trigger('click')
+    await findButton(w, '确认发送').trigger('click')
+    expect(store.smsCount).toBe(before + 1)
+    expect(store.DB.smsLog.at(-1).type).toBe('approve')
+  })
+
+  it('reject with empty reason is blocked and writes no sms', async () => {
+    // 锁定驳回原因必填：空原因不能改变账号状态，也不能产生短信。
+    const pinia = freshPinia()
+    const router = (await import('../../src/router/index.js')).default
+    const { useAppStore } = await import('../../src/stores/index.js')
+    const R = (await import('../../src/views/admin/ARequests.vue')).default
+    const w = mount(R, { global:{ plugins:[router, pinia] } })
+    const store = useAppStore(pinia)
+    const before = store.smsCount
+
+    await findButton(w, '驳回').trigger('click')
+    expect(w.find('textarea').element.value).toBe('')
+    await findButton(w, '确认驳回').trigger('click')
+    expect(store.toast).toContain('驳回原因')
+    expect(store.DB.teachers.find((t) => t.no === 'T2026003').status).toBe('pending')
+    expect(store.smsCount).toBe(before)
+  })
+
+  it('password reset to student number still writes a reset sms', async () => {
+    // 锁定 reset 不设门禁：notify=false 仍由 store 生成 reset 记录。
+    const pinia = freshPinia()
+    const router = (await import('../../src/router/index.js')).default
+    const { useAppStore } = await import('../../src/stores/index.js')
+    const P = (await import('../../src/views/admin/APasswords.vue')).default
+    const w = mount(P, { global:{ plugins:[router, pinia] } })
+    const store = useAppStore(pinia)
+    const before = store.smsCount
+
+    await findButton(w.findAll('tbody tr')[0], '重置为学号').trigger('click')
+    expect(store.smsCount).toBe(before + 1)
+    const record = store.DB.smsLog.at(-1)
+    expect(record.type).toBe('reset')
+    expect(record.content).toContain('20230101')
+  })
+
+  it('sms delete removes one record and keeps smsCount in sync', async () => {
+    // 锁定逐条删除按钮与 smsCount 的同步。
+    const pinia = freshPinia()
+    const router = (await import('../../src/router/index.js')).default
+    const { useAppStore } = await import('../../src/stores/index.js')
+    const S = (await import('../../src/views/admin/ASms.vue')).default
+    const w = mount(S, { global:{ plugins:[router, pinia] } })
+    const store = useAppStore(pinia)
+    const before = store.smsCount
+
+    await findButton(w.findAll('tbody tr')[0], '删除').trigger('click')
+    expect(store.smsCount).toBe(before - 1)
+    expect(store.DB.smsLog.length).toBe(before - 1)
   })
 })

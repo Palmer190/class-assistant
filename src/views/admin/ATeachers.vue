@@ -59,7 +59,7 @@
 
       <Modal v-model="smsOpen" :title="`发送短信通知 · ${smsTitle}`">
         <p class="modal-meta">接收人：<b>{{ smsTarget?.name }}</b> · 手机号：<span class="mono">{{ maskPhone(smsTarget?.phone) }}</span></p>
-        <p class="modal-note">系统已生成默认短信，发送前可编辑。确认发送写入一条短信记录；取消不产生记录。</p>
+        <p class="modal-note">系统已生成默认短信，发送前可编辑。确认发送写入一条短信记录；取消不产生记录。关闭（×）视为放弃本次操作：账号状态不变，也不产生记录。</p>
         <label class="field">
           <span>短信内容（可编辑）</span>
           <textarea v-model="smsText" class="input" rows="5"></textarea>
@@ -181,7 +181,7 @@ function importBatch() {
 .table-scroll { overflow-x: auto; }
 .reg { width: 100%; border-collapse: collapse; font-size: 13px; }
 .reg th, .reg td { padding: 10px 12px; border-bottom: 1px solid var(--line); text-align: left; }
-.reg th { background: var(--paper); color: var(--ink-soft); font-size: 12px; font-weight: 600; white-space: nowrap; }
+.reg th { background: var(--paper); color: var(--inkSoft); font-size: 12px; font-weight: 600; white-space: nowrap; }
 .reg tbody tr:hover { background: var(--paper); }
 .row-actions { white-space: nowrap; }
 .btn { cursor: pointer; border: 1px solid var(--ink); padding: 9px 14px; font: inherit; font-size: 13px; }

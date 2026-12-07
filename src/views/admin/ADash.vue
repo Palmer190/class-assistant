@@ -79,7 +79,7 @@ function go(path) {
 .card-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 14px 18px; border-bottom: 1px solid var(--line); }
 .card-head h2 { margin: 0; font-family: "Songti SC", serif; font-size: 17px; }
 .readonly-tag { padding: 2px 8px; border: 1px solid var(--muted); color: var(--muted); font-size: 11px; }
-.notice { margin: 0; padding: 12px 18px; background: var(--paper); color: var(--ink-soft); font-size: 12px; line-height: 1.7; }
+.notice { margin: 0; padding: 12px 18px; background: var(--paper); color: var(--inkSoft); font-size: 12px; line-height: 1.7; }
 .summary-grid { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 10px; padding: 16px 18px; }
 .summary-item { display: flex; flex-direction: column; gap: 4px; padding: 10px 12px; border: 1px solid var(--line); background: var(--paper); }
 .summary-label { color: var(--muted); font-size: 12px; }

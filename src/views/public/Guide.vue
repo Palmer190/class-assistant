@@ -123,13 +123,13 @@ function resetDemo() {
 .route-row { display: grid; grid-template-columns: 36px 1fr; gap: 14px; padding: 14px 0; border-top: 1px solid var(--line); }
 .route-id { color: var(--accent); font-size: 16px; }
 .route-row h3 { margin: 0 0 4px; font-size: 15px; }
-.route-row p { margin: 0; color: var(--ink-soft); font-size: 13px; line-height: 1.7; }
+.route-row p { margin: 0; color: var(--inkSoft); font-size: 13px; line-height: 1.7; }
 .route-links { display: flex; flex-wrap: wrap; gap: 8px 16px; margin-top: 8px; }
 .link { color: var(--accent); font-size: 13px; text-decoration: underline; text-underline-offset: 3px; }
 .table-scroll { overflow-x: auto; }
 .page-table { width: 100%; border-collapse: collapse; font-size: 12px; }
 .page-table th, .page-table td { padding: 8px 10px; border-bottom: 1px solid var(--line); text-align: left; vertical-align: top; }
-.page-table th { background: var(--paper); color: var(--ink-soft); font-weight: 600; white-space: nowrap; }
+.page-table th { background: var(--paper); color: var(--inkSoft); font-weight: 600; white-space: nowrap; }
 .page-nav { color: var(--muted); min-width: 280px; }
 .mono { font-family: "DM Mono", "JetBrains Mono", monospace; }
 .muted { color: var(--muted); }

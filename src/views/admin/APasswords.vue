@@ -140,7 +140,7 @@ select { min-width: 200px; padding: 8px 10px; border: 1px solid var(--line); bac
 .table-scroll { overflow-x: auto; }
 .reg { width: 100%; border-collapse: collapse; font-size: 13px; }
 .reg th, .reg td { padding: 10px 12px; border-bottom: 1px solid var(--line); text-align: left; }
-.reg th { background: var(--paper); color: var(--ink-soft); font-size: 12px; font-weight: 600; white-space: nowrap; }
+.reg th { background: var(--paper); color: var(--inkSoft); font-size: 12px; font-weight: 600; white-space: nowrap; }
 .reg tbody tr:hover { background: var(--paper); }
 .row-actions { white-space: nowrap; }
 .empty { padding: 28px; color: var(--muted); text-align: center; }

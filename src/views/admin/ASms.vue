@@ -63,10 +63,10 @@ function typeLabel(type) {
 .table-scroll { overflow-x: auto; }
 .reg { width: 100%; border-collapse: collapse; font-size: 13px; }
 .reg th, .reg td { padding: 10px 12px; border-bottom: 1px solid var(--line); text-align: left; vertical-align: top; }
-.reg th { background: var(--paper); color: var(--ink-soft); font-size: 12px; font-weight: 600; white-space: nowrap; }
+.reg th { background: var(--paper); color: var(--inkSoft); font-size: 12px; font-weight: 600; white-space: nowrap; }
 .reg tbody tr:hover { background: var(--paper); }
 .row-actions { white-space: nowrap; }
-.content { min-width: 320px; max-width: 460px; line-height: 1.7; color: var(--ink-soft); }
+.content { min-width: 320px; max-width: 460px; line-height: 1.7; color: var(--inkSoft); }
 .empty { padding: 28px; color: var(--muted); text-align: center; }
 .btn { cursor: pointer; border: 1px solid var(--ink); padding: 9px 14px; font: inherit; font-size: 13px; }
 .btn-sm { padding: 5px 10px; font-size: 12px; }

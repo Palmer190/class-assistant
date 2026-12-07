@@ -131,7 +131,7 @@ function submit() {
 .btn-block { display: block; width: 100%; }
 .link { border: 0; background: none; padding: 0; color: var(--accent); cursor: pointer; font: inherit; font-size: 13px; text-decoration: underline; text-underline-offset: 3px; }
 .section-label { color: var(--accent); font-size: 12px; letter-spacing: 0.12em; text-transform: uppercase; margin-bottom: 16px; }
-.register-note ol { margin: 0; padding-left: 20px; color: var(--ink-soft); font-size: 13px; line-height: 1.9; }
+.register-note ol { margin: 0; padding-left: 20px; color: var(--inkSoft); font-size: 13px; line-height: 1.9; }
 .register-note p { margin: 20px 0 0; font-size: 11px; }
 .muted { color: var(--muted); }
 @media (max-width: 900px) { .register-grid { grid-template-columns: 1fr; } }
