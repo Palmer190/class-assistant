@@ -413,3 +413,195 @@ describe('Task 10 teacher ledger, stats, list and profile', () => {
     expect(mount(P, { global: { plugins: [router, createPinia()] } }).text()).toContain('当前密码')
   })
 })
+
+// Task 11: 学生端四页
+describe('Task 11 student homework pages', () => {
+  function freshPinia() {
+    const pinia = createPinia()
+    setActivePinia(pinia)
+    return pinia
+  }
+  function loginStudent(pinia, no = '20230304') {
+    const s = useAppStore(pinia)
+    expect(s.login(no, no)).toBe(true)
+    return s
+  }
+  // 独立路由实例：避免全局单例路由的守卫依赖 activePinia，而前面用例仍挂载的
+  // 组件在路由变化时重新求值 getter 会把 activePinia 切回旧实例。
+  async function freshStudentRouter() {
+    const { createRouter, createMemoryHistory } = await import('vue-router')
+    const Blank = { template: '<div />' }
+    return createRouter({
+      history: createMemoryHistory(),
+      routes: ['s-home', 's-detail', 's-grades', 's-profile'].map((name) => ({
+        path: '/' + name, name, component: Blank
+      }))
+    })
+  }
+
+  // brief 精确测试 1：详情上传区整块可点且键盘可达。
+  it('detail upload zone is keyboard accessible', async () => {
+    const router = (await import('../../src/router/index.js')).default
+    const D = (await import('../../src/views/student/SDetail.vue')).default
+    const w = mount(D, { global: { plugins: [router, freshPinia()] } })
+    expect(w.findAll('input[type=file]').length).toBeGreaterThan(0)
+    w.unmount()
+  })
+
+  // brief 精确测试 2（加登录前置）：关闭后补交写入 'late' 且保留文件。
+  it('late submit flips score and disables delete', async () => {
+    const pinia = freshPinia()
+    const s = loginStudent(pinia)
+    s.submitHomework('HW-03', [{ name: '补交.pdf' }])
+    expect(s.DB.submissions['HW-03']['S12'].state).toBe('late')
+    expect(s.DB.submissions['HW-03']['S12'].files.length).toBe(1)
+    const { canEditSubmit } = await import('../../src/utils/status.js')
+    expect(canEditSubmit(s.DB.homeworks.find((h) => h.id === 'HW-03'), 'now')).toBe(false)
+  })
+
+  it('home has four filters and cards carry my state and score', async () => {
+    const pinia = freshPinia()
+    loginStudent(pinia)
+    const router = await freshStudentRouter()
+    await router.push('/s-home')
+    await flushPromises()
+    const H = (await import('../../src/views/student/SHome.vue')).default
+    const w = mount(H, { global: { plugins: [router, pinia] } })
+    expect(w.findAll('select').length).toBe(3)
+    expect(w.find('input[data-act="keyword"]').exists()).toBe(true)
+    const options = w.findAll('select')[2].findAll('option').map((o) => o.text())
+    expect(options).toContain('我未提交')
+    expect(options).toContain('未交（已扣分）')
+    const card = w.find('[data-hw="HW-03"]')
+    expect(card.text()).toContain('未交（已扣分）')
+    expect(card.text()).toContain('-10')
+    await card.trigger('click')
+    await flushPromises()
+    expect(router.currentRoute.value.name).toBe('s-detail')
+    expect(router.currentRoute.value.query.hw).toBe('HW-03')
+    w.unmount()
+  })
+
+  it('detail drives buttons by state and supports upload then delete-redo', async () => {
+    const pinia = freshPinia()
+    const s = loginStudent(pinia)
+    const router = await freshStudentRouter()
+    const D = (await import('../../src/views/student/SDetail.vue')).default
+    const UZ = (await import('../../src/components/UploadZone.vue')).default
+
+    await router.push({ name: 's-detail', query: { hw: 'HW-05' } })
+    await flushPromises()
+    const w1 = mount(D, { global: { plugins: [router, pinia] } })
+    expect(w1.text()).toContain('未开始')
+    expect(w1.find('[data-act="confirm"]').exists()).toBe(false)
+    w1.unmount()
+
+    await router.push({ name: 's-detail', query: { hw: 'HW-04' } })
+    await flushPromises()
+    const w2 = mount(D, { global: { plugins: [router, pinia] } })
+    w2.findComponent(UZ).vm.$emit('files', [{ name: 'a.pdf', size: 1024 }])
+    await flushPromises()
+    expect(w2.text()).toContain('a.pdf')
+    await w2.find('[data-act="confirm"]').trigger('click')
+    expect(s.DB.submissions['HW-04']['S12'].state).toBe('on_time')
+    expect(s.DB.submissions['HW-04']['S12'].files).toEqual(['a.pdf'])
+    const del = w2.find('[data-act="delete"]')
+    expect(del.attributes('disabled')).toBeUndefined()
+    await del.trigger('click')
+    expect(s.DB.submissions['HW-04']['S12']).toBeUndefined()
+    w2.unmount()
+
+    await router.push({ name: 's-detail', query: { hw: 'HW-03' } })
+    await flushPromises()
+    const w3 = mount(D, { global: { plugins: [router, pinia] } })
+    expect(w3.text()).toContain('补交')
+    expect(w3.find('[data-act="delete"]').attributes('disabled')).toBeDefined()
+    expect(w3.find('[data-act="confirm"]').text()).toContain('+5')
+    w3.unmount()
+  })
+
+  it('detail validates extension, size and count before queuing files', async () => {
+    const pinia = freshPinia()
+    const s = loginStudent(pinia)
+    const router = await freshStudentRouter()
+    await router.push({ name: 's-detail', query: { hw: 'HW-04' } })
+    await flushPromises()
+    const D = (await import('../../src/views/student/SDetail.vue')).default
+    const UZ = (await import('../../src/components/UploadZone.vue')).default
+    const w = mount(D, { global: { plugins: [router, pinia] } })
+    const uz = w.findComponent(UZ)
+    uz.vm.$emit('files', [{ name: 'bad.exe', size: 1024 }])
+    expect(s.toast).toContain('格式')
+    uz.vm.$emit('files', [{ name: 'big.pdf', size: 21 * 1024 * 1024 }])
+    expect(s.toast).toContain('20MB')
+    uz.vm.$emit('files', [
+      { name: 'a.pdf', size: 1 }, { name: 'b.pdf', size: 1 },
+      { name: 'c.pdf', size: 1 }, { name: 'd.pdf', size: 1 }
+    ])
+    await flushPromises()
+    expect(s.toast).toContain('3 个')
+    expect(w.text()).not.toContain('d.pdf')
+    expect(w.text()).toContain('c.pdf')
+    w.unmount()
+  })
+
+  it('grades sums missing penalty and links missing homework to makeup', async () => {
+    const pinia = freshPinia()
+    loginStudent(pinia)
+    const router = await freshStudentRouter()
+    await router.push('/s-grades')
+    await flushPromises()
+    const G = (await import('../../src/views/student/SGrades.vue')).default
+    const w = mount(G, { global: { plugins: [router, pinia] } })
+    expect(w.text()).toContain('合计')
+    expect(w.text()).toContain('未交（已扣分）')
+    expect(w.text()).toContain('-10')
+    const links = w.findAll('[data-act="go-makeup"]')
+    expect(links.length).toBe(2)
+    await links[0].trigger('click')
+    await flushPromises()
+    expect(router.currentRoute.value.name).toBe('s-detail')
+    expect(router.currentRoute.value.query.hw).toBe('HW-01')
+    w.unmount()
+  })
+
+  it('profile verifies current password, new length and demo-only phone', async () => {
+    const pinia = freshPinia()
+    const s = loginStudent(pinia)
+    const router = await freshStudentRouter()
+    await router.push('/s-profile')
+    await flushPromises()
+    const P = (await import('../../src/views/student/SProfile.vue')).default
+    const w = mount(P, { global: { plugins: [router, pinia] } })
+    expect(w.text()).toContain('本期仅采集')
+
+    await w.find('[data-act="current-pwd"]').setValue('wrong')
+    await w.find('[data-act="new-pwd"]').setValue('newpass2026')
+    await w.find('form').trigger('submit')
+    expect(s.toast).toContain('当前密码不正确')
+    expect(s.DB.studentPasswords.S12.current).toBe('20230304')
+
+    await w.find('[data-act="current-pwd"]').setValue('20230304')
+    await w.find('[data-act="new-pwd"]').setValue('123')
+    await w.find('form').trigger('submit')
+    expect(s.toast).toContain('至少 6 位')
+    expect(s.DB.studentPasswords.S12.current).toBe('20230304')
+
+    await w.find('[data-act="new-pwd"]').setValue('newpass2026')
+    await w.find('[data-act="phone"]').setValue('13800001111')
+    await w.find('form').trigger('submit')
+    expect(s.DB.studentPasswords.S12.current).toBe('newpass2026')
+    expect(s.DB.studentPhones.S12).toBe('13800001111')
+    expect(s.toast).toContain('资料已保存')
+    w.unmount()
+  })
+
+  it('all 21 named routes leave the placeholder', async () => {
+    const router = (await import('../../src/router/index.js')).default
+    const routes = router.getRoutes().filter((r) => r.name && !String(r.name).includes('pathMatch'))
+    expect(routes.length).toBe(21)
+    for (const r of routes) {
+      expect(r.components.default.name).not.toBe('PagePlaceholder')
+    }
+  })
+})

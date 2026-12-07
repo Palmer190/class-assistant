@@ -21,6 +21,10 @@ import TLedger from '../views/teacher/TLedger.vue'
 import TStats from '../views/teacher/TStats.vue'
 import TList from '../views/teacher/TList.vue'
 import TProfile from '../views/teacher/TProfile.vue'
+import SHome from '../views/student/SHome.vue'
+import SDetail from '../views/student/SDetail.vue'
+import SGrades from '../views/student/SGrades.vue'
+import SProfile from '../views/student/SProfile.vue'
 
 // 视图页由后续任务逐个落地；此处以统一的占位组件承接路由，
 // 后续任务只需把对应记录的 component 换成真实页面即可。
@@ -48,7 +52,7 @@ const publicViews = {
 
 // Task 7：管理员五页接入真实视图；Task 8：教师工作台与学期课程接入真实视图，
 // Task 9：作业管理 / 设置 / 名单接入真实视图；Task 10：台账 / 统计 / 名单详情 / 个人中心接入真实视图。
-// 其余学生页仍由 Placeholder 承接。
+// Task 11：学生四页接入真实视图。至此 21 个具名路由全部映射真实页面，Placeholder 仅作兜底。
 const adminViews = {
   'a-dash': ADash,
   'a-requests': ARequests,
@@ -67,7 +71,13 @@ const teacherViews = {
   't-list': TList,
   't-profile': TProfile
 }
-const realViews = { ...publicViews, ...adminViews, ...teacherViews }
+const studentViews = {
+  's-home': SHome,
+  's-detail': SDetail,
+  's-grades': SGrades,
+  's-profile': SProfile
+}
+const realViews = { ...publicViews, ...adminViews, ...teacherViews, ...studentViews }
 
 const pageRoutes = SPEC.pages.map((page) => ({
   path: `/${page.id}`,
