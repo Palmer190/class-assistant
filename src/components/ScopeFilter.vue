@@ -42,28 +42,23 @@ const terms = computed(() => allTerms.value)
 const courses = computed(() =>
   props.modelValue.term ? allCourses.value.filter((c) => c.termId === props.modelValue.term) : allCourses.value
 )
-const homeworks = computed(() => {
+// 同一份筛选规则供下拉选项与变更校验使用，避免用旧 props 计算新范围。
+function homeworksFor(scope) {
   let list = allHomeworks.value
-  if (props.modelValue.term) list = list.filter((h) => h.termId === props.modelValue.term)
-  if (props.modelValue.course) list = list.filter((h) => h.courseId === props.modelValue.course)
+  if (scope.term) list = list.filter((h) => h.termId === scope.term)
+  if (scope.course) list = list.filter((h) => h.courseId === scope.course)
   return list
-})
+}
+const homeworks = computed(() => homeworksFor(props.modelValue))
 
 function onChange(key, event) {
   const next = { ...props.modelValue, [key]: event.target.value }
   if (key === 'term') {
     const valid = allCourses.value.filter((c) => !next.term || c.termId === next.term)
-    if (next.course && !valid.some((c) => c.id === next.course)) {
-      next.course = ''
-      next.hw = 'all'
-    }
+    if (next.course && !valid.some((c) => c.id === next.course)) next.course = ''
   }
-  if (key === 'course') {
-    const valid = allHomeworks.value.filter(
-      (h) => (!next.term || h.termId === next.term) && (!next.course || h.courseId === next.course)
-    )
-    if (next.hw !== 'all' && !valid.some((h) => h.id === next.hw)) next.hw = 'all'
-  }
+  // 学期或课程变化后，原 hw 可能已不在可选项中（含 course='' 全部课程的场景）。
+  if (next.hw !== 'all' && !homeworksFor(next).some((h) => h.id === next.hw)) next.hw = 'all'
   emit('update:modelValue', next)
 }
 </script>

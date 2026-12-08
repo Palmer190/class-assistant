@@ -20,11 +20,14 @@ function isClosed(status) {
 }
 
 // 显式的关闭状态（closed_manual/closed_auto）为终态，不再由时钟改写。
-// 其余状态由时钟与 openAt 比较推导：早于 openAt 为未开始，否则为进行中。
-// 'YYYY-MM-DD HH:mm' 为定长时间格式，可直接按字典序比较。
+// 其余状态由时钟推导：早于 openAt 为未开始，达到 closeAt 为自然关闭，否则进行中。
+// 纯推导，不写回 hw；'YYYY-MM-DD HH:mm' 为定长时间格式，可直接按字典序比较。
 export function hwStatus(hw, clock) {
   if (isClosed(hw.status)) return hw.status
-  return clockTime(clock) < hw.openAt ? 'not_started' : 'open'
+  const now = clockTime(clock)
+  if (now < hw.openAt) return 'not_started'
+  if (now >= hw.closeAt) return 'closed_auto'
+  return 'open'
 }
 
 export function submitKind(hw, clock, hadSubmit) {

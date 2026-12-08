@@ -61,6 +61,35 @@ describe('Finding 1: 全局 Toast 在 App root 只挂载一次', () => {
     expect(w.findAll('.toast-host').length).toBe(1)
     w.unmount()
   })
+
+  it('public pages have no inline toast; App shell still shows exactly one global toast', async () => {
+    const pinia = freshPinia()
+    const store = useAppStore(pinia)
+    const Login = (await import('../src/views/public/Login.vue')).default
+    const RegisterTeacher = (await import('../src/views/public/RegisterTeacher.vue')).default
+    const Guide = (await import('../src/views/public/Guide.vue')).default
+    // 用完整路由表，避免 Guide 的 21 条直达链接触发 Vue Router 未匹配告警。
+    const router = (await import('../src/router/index.js')).default
+    await router.push('/login')
+    await router.isReady()
+
+    const marker = '账号或密码错误，或账号尚未启用'
+    store.toast = marker
+    for (const V of [Login, RegisterTeacher, Guide]) {
+      const v = mount(V, { global: { plugins: [pinia, router] } })
+      expect(v.text()).not.toContain(marker)
+      expect(v.findAll('.toast').length).toBe(0)
+      v.unmount()
+    }
+
+    const App = (await import('../src/App.vue')).default
+    const w = mount(App, { global: { plugins: [pinia, router] } })
+    await flushPromises()
+    expect(w.findAll('.toast').length).toBe(1)
+    expect(w.findAll('.toast-host').length).toBe(1)
+    expect(w.find('.toast').text()).toContain(marker)
+    w.unmount()
+  })
 })
 
 describe('Finding 2: 饼图 / 图例 / 圆心共用同一分母', () => {

@@ -33,7 +33,6 @@
             <p class="field-hint">至少 6 位；审核通过后可用工号与初始密码登录教师端。</p>
           </div>
 
-          <div v-if="store.toast" class="form-alert" role="status">{{ store.toast }}</div>
           <button class="btn btn-primary btn-block" type="submit">提交注册申请</button>
         </form>
       </section>
@@ -125,7 +124,6 @@ function submit() {
 .input:focus { outline: 2px solid var(--accent); outline-offset: -1px; }
 .mono { font-family: "DM Mono", "JetBrains Mono", monospace; }
 .field-hint { margin: 6px 0 0; color: var(--muted); font-size: 12px; line-height: 1.6; }
-.form-alert { margin: 0 0 14px; padding: 10px 12px; border-left: 3px solid var(--accent); background: var(--paper); font-size: 13px; }
 .btn { cursor: pointer; border: 1px solid var(--ink); padding: 10px 16px; font: inherit; font-size: 13px; }
 .btn-primary { background: var(--ink); color: var(--sidebarText); }
 .btn-block { display: block; width: 100%; }

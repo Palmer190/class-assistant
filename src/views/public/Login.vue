@@ -56,8 +56,6 @@
           <p class="field-hint">演示：教师 T2026001 / demo1234 · 学生 20230304 / 20230304 · 管理员 A2026001 / admin888。</p>
         </div>
 
-        <div v-if="store.toast" class="login-alert" role="status">{{ store.toast }}</div>
-
         <button class="btn btn-primary btn-block login-submit" type="submit">以{{ roleLabel }}身份登录 →</button>
       </form>
 
@@ -179,7 +177,6 @@ const homeworkCount = SPEC.homeworks.length
 .mono { font-family: "DM Mono", "JetBrains Mono", monospace; }
 .field-hint { margin: 6px 0 0; color: var(--muted); font-size: 12px; line-height: 1.6; }
 .field-hint b { color: var(--accent); }
-.login-alert { margin: 0 0 16px; padding: 10px 12px; border-left: 3px solid var(--accent); background: var(--paper); font-size: 13px; }
 .btn { cursor: pointer; border: 1px solid var(--ink); padding: 10px 16px; font: inherit; font-size: 13px; }
 .btn-primary { background: var(--ink); color: var(--sidebarText); }
 .btn-block { display: block; width: 100%; }

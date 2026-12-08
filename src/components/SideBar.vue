@@ -20,13 +20,29 @@
 import { computed } from 'vue'
 import { useRouter } from 'vue-router'
 import { useAppStore } from '../stores/index.js'
+import { CLOCKS, submitKind } from '../utils/status.js'
+import { resolveRoster } from '../utils/scores.js'
 
 const store = useAppStore()
 const router = useRouter()
 const role = computed(() => store.S?.role || '')
 const pendingBadge = computed(() => (store.pendingCount ? `待审核 ${store.pendingCount}` : ''))
+
+// 学生只看本人：当前学期中已关闭、本人无有效提交的作业数。
+// 教师端沿用台账的班级缺交数；管理员菜单不使用该徽章。
 const missingBadge = computed(() => {
-  const n = store.ledgerOf(store.DB.focusWorkId).missing
+  if (role.value !== 'student') {
+    const n = store.ledgerOf(store.DB.focusWorkId).missing
+    return n ? `未交 ${n}` : ''
+  }
+  const me = store.S || {}
+  const activeTerm = store.DB.terms.find((t) => t.active)?.id || ''
+  const n = (store.DB.homeworks || []).filter((hw) => {
+    if (activeTerm && hw.termId !== activeTerm) return false
+    const hadSubmit = !!(store.DB.submissions[hw.id] || {})[me.id]
+    if (!hadSubmit && !resolveRoster(hw, store.DB).includes(me.id)) return false
+    return submitKind(hw, CLOCKS.now, hadSubmit) === 'missing'
+  }).length
   return n ? `未交 ${n}` : ''
 })
 

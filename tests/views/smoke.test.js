@@ -69,6 +69,37 @@ describe('Task 5 view-layer foundation', () => {
     expect(w.emitted('update:modelValue')[0][0].hw).toBe('HW-03')
   })
 
+  it('ScopeFilter resets stale hw on term change even when course is 全部课程', async () => {
+    // FR-13：course='' 时旧学期的 HW-03 不在新选项里，必须退回汇总口径。
+    const SF = (await import('../../src/components/ScopeFilter.vue')).default
+    const pinia = createPinia(); setActivePinia(pinia)
+    const w = mount(SF, {
+      props: { modelValue: { term: 'T-01', course: '', hw: 'HW-03' } },
+      global: { plugins: [pinia] }
+    })
+    expect(w.findAll('select')[2].findAll('option').map((o) => o.element.value)).toContain('HW-03')
+    await w.findAll('select')[0].setValue('T-02')
+    const next = w.emitted('update:modelValue').at(-1)[0]
+    expect(next.term).toBe('T-02')
+    expect(next.course).toBe('')
+    expect(next.hw).toBe('all')
+    w.unmount()
+  })
+
+  it('ScopeFilter resets stale hw on course change', async () => {
+    const SF = (await import('../../src/components/ScopeFilter.vue')).default
+    const pinia = createPinia(); setActivePinia(pinia)
+    const w = mount(SF, {
+      props: { modelValue: { term: 'T-01', course: '', hw: 'HW-03' } },
+      global: { plugins: [pinia] }
+    })
+    await w.findAll('select')[1].setValue('C02')
+    const next = w.emitted('update:modelValue').at(-1)[0]
+    expect(next.course).toBe('C02')
+    expect(next.hw).toBe('all')
+    w.unmount()
+  })
+
   it('LedgerTable renders register rows with stamp states', async () => {
     const LT = (await import('../../src/components/LedgerTable.vue')).default
     const rows = [{
@@ -603,5 +634,42 @@ describe('Task 11 student homework pages', () => {
     for (const r of routes) {
       expect(r.components.default.name).not.toBe('PagePlaceholder')
     }
+  })
+})
+
+// PR review Finding 3：侧栏缺交徽章按角色取数。
+describe('PR review: role-aware missing badge', () => {
+  async function sidebarFor(roleAccount) {
+    localStorage.clear()
+    const pinia = createPinia(); setActivePinia(pinia)
+    const store = useAppStore(pinia)
+    expect(store.login(roleAccount, roleAccount === 'T2026001' ? 'demo1234' : roleAccount)).toBe(true)
+    const { createRouter, createMemoryHistory } = await import('vue-router')
+    const router = createRouter({
+      history: createMemoryHistory(),
+      routes: [{ path: '/s-grades', name: 's-grades', component: { template: '<div />' } }]
+    })
+    await router.push('/s-grades')
+    await router.isReady()
+    const SideBar = (await import('../../src/components/SideBar.vue')).default
+    const w = mount(SideBar, { global: { plugins: [router, pinia] } })
+    return { w, store }
+  }
+
+  it('student badge counts own missing (2), not whole-class missing (3)', async () => {
+    const { w, store } = await sidebarFor('20230304')
+    const classMissing = store.ledgerOf(store.DB.focusWorkId).missing
+    expect(classMissing).toBe(3)
+    const badges = w.findAll('.side-bar__badge').map((b) => b.text())
+    expect(badges).toContain('未交 2')
+    expect(badges).not.toContain('未交 3')
+    w.unmount()
+  })
+
+  it('teacher badge keeps the ledger-based class count', async () => {
+    const { w, store } = await sidebarFor('T2026001')
+    const classMissing = store.ledgerOf(store.DB.focusWorkId).missing
+    expect(w.findAll('.side-bar__badge').map((b) => b.text())).toContain(`未交 ${classMissing}`)
+    w.unmount()
   })
 })

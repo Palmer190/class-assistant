@@ -50,7 +50,6 @@
         </div>
         <div class="guide-reset">
           <button type="button" class="btn" @click="resetDemo">重置演示</button>
-          <span class="mono muted" role="status">{{ store.toast }}</span>
         </div>
       </section>
     </div>
